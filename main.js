@@ -137,12 +137,15 @@
   var head = $('#siteHead'), rail = $('#rail');
   var themed = $$('section[data-theme], footer[data-theme]');
   var lastTheme = 'dark';
-  function updateHeader() {
-    var y = 40, theme = lastTheme;
+  function themeAt(y) {
     for (var i = 0; i < themed.length; i++) {
       var r = themed[i].getBoundingClientRect();
-      if (r.top <= y && r.bottom > y) { theme = themed[i].getAttribute('data-theme'); break; }
+      if (r.top <= y && r.bottom > y) return themed[i].getAttribute('data-theme');
     }
+    return lastTheme;
+  }
+  function updateHeader() {
+    var theme = themeAt(40);
     lastTheme = theme;
     // Footer wordmark under the header band: the giant white letters scroll
     // under the transparent header at page bottom and fragment the nav
@@ -153,9 +156,18 @@
     var overWord = false;
     var fw = document.querySelector('.foot-word');
     if (fw) { var fr = fw.getBoundingClientRect(); overWord = fr.top < 80 && fr.bottom > 0; }
+    // Theme-boundary straddle (round 6): when a section boundary sits
+    // inside the 70px header band, the band shows two backgrounds at once
+    // (dark pano above, light CTA below at CTA entry) and no single text
+    // colour is legible — the probe caught the header black-on-black
+    // there. Sample the band top (y=10) and bottom (y=60): if they
+    // disagree, use the solid dark blurred band (same treatment as the
+    // footer wordmark) with white text until one background covers the
+    // whole band.
+    var straddle = themeAt(10) !== themeAt(60);
     if (head) {
-      head.classList.toggle('head-solid', overWord);
-      head.setAttribute('data-theme', overWord ? 'dark' : theme);
+      head.classList.toggle('head-solid', overWord || straddle);
+      head.setAttribute('data-theme', (overWord || straddle) ? 'dark' : theme);
     }
     if (rail) rail.setAttribute('data-theme', theme);
     // square bullet on the nav link whose section is in view (engine behaviour)
@@ -448,7 +460,13 @@
     for (i = 1; i <= n; i++) { t = i / n; pts.push(f2(inx + Math.sin(t * Math.PI * 2) * amp) + '% ' + f2(100 - iny - t * (100 - 2 * iny)) + '%'); }
     return 'polygon(' + pts.join(',') + ')';
   }
-  var WAVY_IN = wavy(8, 14, 1.5), WAVY_FULL = wavy(0, 0, 0.8);
+  var WAVY_IN = wavy(8, 14, 1.5), WAVY_FULL = wavy(0, 0, 0);
+  // WAVY_FULL is a TRUE rectangle now (round 6): wavy(0,0,0.8) bowed the
+  // left/right edges ±0.8% (~15px barrel curve, widest at mid-height) and
+  // the settled pano never reached full bleed — 94-97% wide with black
+  // side slivers. amp 0 keeps the same 25-point structure/order as
+  // WAVY_SLIT, so GSAP still interpolates cleanly, but the full state is
+  // a flat rectangle with straight vertical edges.
   // Slit-wipe (round 4): a NARROW VERTICAL slit at the viewport centre —
   // wavy(49.6, 0, 0.3) is a ~15px-wide full-height band at x 49.6–50.4%,
   // same 25-point structure and point order as WAVY_FULL, so GSAP
@@ -491,23 +509,25 @@
     applyImg(0);
 
     if (hasGSAP && !RM) {
-      // Slit-wipe in/out (round 5): the expansion runs WHILE PINNED, not
-      // while the pin slides in. The old triggers ('top bottom'->'top top')
-      // spent the whole slit on the slide-in, so by the time the pano was
-      // fully in view the mask was already >=650px wide — the probe never
-      // saw a narrow slit on a full-viewport pano. Now the mask sits at
-      // the slit through the slide-in, expands over the first viewport of
-      // pinned scroll, holds full, then collapses over the last viewport
-      // of pinned scroll. Enter and exit spans meet exactly at
-      // panoTop+vh (no overlap, no gap), so the two clip-path tweens
-      // never fight. Positions are functions of live layout (re-evaluated
-      // on ScrollTrigger.refresh), not vh constants.
+      // Slit-wipe in/out (round 5) with a HOLD PLATEAU (round 6): the
+      // expansion runs WHILE PINNED, not while the pin slides in. The old
+      // triggers ('top bottom'->'top top') spent the whole slit on the
+      // slide-in, so by the time the pano was fully in view the mask was
+      // already >=650px wide — the probe never saw a narrow slit on a
+      // full-viewport pano. Now the mask sits at the slit through the
+      // slide-in, expands over the first 0.6 viewport of pinned scroll,
+      // HOLDS full-bleed for 0.5 viewport, then collapses over the last
+      // 0.6 viewport of pinned scroll. Round 5 had enter-end and
+      // exit-start meeting at one point (pinTop+vh), so full bleed was a
+      // single scroll point and settled stops landed in the exit — 94-97%
+      // wide with black side slivers. Positions are functions of live
+      // layout (re-evaluated on ScrollTrigger.refresh), not vh constants.
       var pinTop = function () { return pano.getBoundingClientRect().top + window.scrollY; };
       var pinBot = function () { return pinTop() + pano.offsetHeight - window.innerHeight; };
       gsap.fromTo(mask, { clipPath: WAVY_SLIT }, { clipPath: WAVY_FULL, ease: 'none',
-        scrollTrigger: { trigger: pano, start: pinTop, end: function () { return pinTop() + window.innerHeight; }, scrub: true } });
+        scrollTrigger: { trigger: pano, start: pinTop, end: function () { return pinTop() + window.innerHeight * 0.6; }, scrub: true } });
       gsap.fromTo(mask, { clipPath: WAVY_FULL }, { clipPath: WAVY_SLIT, ease: 'none', immediateRender: false,
-        scrollTrigger: { trigger: pano, start: function () { return pinTop() + window.innerHeight; }, end: pinBot, scrub: true } });
+        scrollTrigger: { trigger: pano, start: function () { return pinTop() + window.innerHeight * 1.1; }, end: pinBot, scrub: true } });
       // zoom/pan + shell/detail fade, driven by scroll progress (ScrollTrigger.create,
       // not a dummy gsap.to({}) — an empty tween's onUpdate never fires reliably).
       // Shell shows ONLY while actively scrolling through the pano: onUpdate
