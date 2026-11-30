@@ -18,7 +18,7 @@
 <link rel="preload" href="assets/cafe-poster.jpg" as="image">
 <link rel="preload" href="assets/maguva-poster.jpg" as="image">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="main.css?v=10">
+<link rel="stylesheet" href="main.css?v=11">
 <script type="importmap">
 {"imports":{"three":"./assets/vendor/three/three.module.js","three/addons/":"./assets/vendor/three/"}}
 </script>
@@ -230,13 +230,13 @@
     <div class="fan-band" id="fanBand">
       <p class="fan-arrow up mono" aria-hidden="true">▼</p>
       <div class="fan" id="fan" role="list" aria-label="Selected case studies">
-        <button class="fan-card" role="listitem" type="button" data-case="cafe" aria-label="Café Breizh case study"><img src="assets/fan/card-left-01.webp" alt="Café Breizh — croissants"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="cafe" aria-label="Café Breizh case study"><img src="assets/fan/card-left-01.webp" alt="Café Breizh — jam pots and croissant"></button>
         <button class="fan-card" role="listitem" type="button" data-case="maguva" aria-label="Maguva case study"><img src="assets/fan/card-left-02.webp" alt="Maguva — bride in red sari"></button>
         <button class="fan-card" role="listitem" type="button" data-case="mayuri" aria-label="Mayuri Footwears case study"><img src="assets/fan/card-left-03.webp" alt="Mayuri — gold juttis"></button>
         <button class="fan-card" role="listitem" type="button" data-case="cafe" aria-label="Café Breizh case study"><img src="assets/fan/card-left-04.webp" alt="Café Breizh — croissant"></button>
         <button class="fan-card" role="listitem" type="button" data-case="maguva" aria-label="Maguva case study"><img src="assets/fan/card-left-05.webp" alt="Maguva — purple and gold sari"></button>
-        <button class="fan-card" role="listitem" type="button" data-case="malgudi" aria-label="Malgudi Coffee House case study"><img src="assets/fan/card-left-06.webp" alt="Malgudi — filter coffee"></button>
-        <button class="fan-card" role="listitem" type="button" data-case="citypaws" aria-label="CityPaws Grooming case study"><img src="assets/fan/card-right-01.webp" alt="CityPaws — grooming salon and van"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="malgudi" aria-label="Malgudi Coffee House case study"><img src="assets/fan/card-left-06.webp" alt="Malgudi — menu board"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="citypaws" aria-label="CityPaws Grooming case study"><img src="assets/fan/card-right-01.webp" alt="CityPaws — van logo"></button>
         <button class="fan-card" role="listitem" type="button" data-case="citypaws" aria-label="CityPaws Grooming case study"><img src="assets/fan/card-right-02.webp" alt="CityPaws — white dog"></button>
         <button class="fan-card" role="listitem" type="button" data-case="maguva" aria-label="Maguva case study"><img src="assets/fan/card-right-03.webp" alt="Maguva — tailor cutting fabric"></button>
         <button class="fan-card" role="listitem" type="button" data-case="cafe" aria-label="Café Breizh case study"><img src="assets/fan/card-right-04.webp" alt="Café Breizh — pastry case"></button>
@@ -316,6 +316,7 @@
 
   <!-- FINAL CTA -->
   <section class="cta" id="contact" data-theme="light">
+   <div class="cta-pin">
     <h2 class="cta-word" id="ctaWord" aria-label="MindCurator"><span id="ctaWordInner">MINDCURATOR</span></h2>
     <figure class="cta-card c1"><img src="assets/cafe-stat.jpg" alt="Café Breizh"></figure>
     <figure class="cta-card c2"><img src="assets/citypaws-stat.webp" alt="CityPaws Grooming"></figure>
@@ -323,6 +324,7 @@
     <button class="cta-chat mono" id="ctaChat" type="button">■ LET'S CHAT</button>
     <p class="cta-q">Ready for a website people remember?</p>
     <p class="cta-links mono"><a href="https://wa.me/919398359538" target="_blank" rel="noreferrer">BOOK A CALL →</a><a href="https://wa.me/919398359538" target="_blank" rel="noreferrer">WHATSAPP →</a></p>
+   </div>
   </section>
 
 </main>
@@ -332,7 +334,7 @@
   <div class="foot-cols">
     <div class="foot-col">
       <p class="foot-h mono">STUDIO</p>
-      <p class="foot-console mono">// INITIALIZING<br>NEW FILES IN DATABASE<br><br>CAFE-BREIZH.MP4<br>MAGUVA-POSTER.JPG<br><br>ACTIVATE CONSOLE FOR ACCESS...</p>
+      <p class="foot-console mono">// INITIALIZING<br>NEW FILES IN DATABASE<br><br>CAFE-BREIZH.MP4<br>MAGUVA-POSTER.JPG<br><br><button class="foot-console-btn" id="footConsole" type="button">ACTIVATE CONSOLE FOR ACCESS...</button></p>
     </div>
     <div class="foot-col">
       <p class="foot-h mono">DISCOVER MORE</p>
@@ -456,7 +458,7 @@
 
 <script src="assets/vendor/gsap.min.js"></script>
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
-<script src="main.js?v=10"></script>
+<script src="main.js?v=11"></script>
 <script type="module" src="hero3d.js"></script>
 </body>
 </html>

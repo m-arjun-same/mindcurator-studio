@@ -144,7 +144,19 @@
       if (r.top <= y && r.bottom > y) { theme = themed[i].getAttribute('data-theme'); break; }
     }
     lastTheme = theme;
-    if (head) head.setAttribute('data-theme', theme);
+    // Footer wordmark under the header band: the giant white letters scroll
+    // under the transparent header at page bottom and fragment the nav
+    // (white on white). Give the header a dark blurred background while the
+    // wordmark is in the band, and force the dark theme so the links stay
+    // white-on-dark. The reference's own wordmark never reaches its header;
+    // ours does, so the solid band is the equivalent.
+    var overWord = false;
+    var fw = document.querySelector('.foot-word');
+    if (fw) { var fr = fw.getBoundingClientRect(); overWord = fr.top < 80 && fr.bottom > 0; }
+    if (head) {
+      head.classList.toggle('head-solid', overWord);
+      head.setAttribute('data-theme', overWord ? 'dark' : theme);
+    }
     if (rail) rail.setAttribute('data-theme', theme);
     // square bullet on the nav link whose section is in view (engine behaviour)
     var links = $$('.head-nav a');
@@ -337,30 +349,32 @@
   var fanCards = fan ? $$('.fan-card', fan) : [];
   // Fan geometry (engine §4.6: 30rem cards, 219/255, halves pivot on inner edges).
   // x offsets are per-side distances from centre: the innermost pair sits at
-  // ±180px so both hero cards are fully visible side by side (they touched at
-  // ±170 and stacked at 0 before); an 85px step then fans the rest out so
-  // every card shows a ~65–80px strip — the reference's own strip width —
-  // and the outermost edge lands at x≈237/1683, i.e. the reference's
-  // ~245–1700 spread with lavender margins, not edge-to-edge. rotateY about
-  // the inner edge keeps each card's visible strip honest (no slivers).
-  var FAN_X = [180, 265, 350, 435, 520, 605];
+  // Fan geometry (round 4, measured): a 112px step with 320px cards, so each
+  // card shows a ~105px face at peak open instead of being buried by its
+  // inner neighbour (the old 85px step with 360px cards left 8 cards at
+  // 0–35px). Innermost pair at ±110px, so the two centre cards show ~220px
+  // each; outermost edge lands at x≈163/1756 (reference ~245–1700, ours
+  // was 1215px wide). rotateY is small (2–12°) so faces stay face-on and
+  // readable; the arc comes from the Y parabola (pos 5 rises 150px) plus
+  // the in-plane tilt, giving a measured top-edge sag ≥120px.
+  var FAN_X = [110, 224, 338, 452, 566, 680];
   function fanLayout(open) {
-    // open: 0 = folded (tight stack at centre), 1 = wide arc spanning ~245–1700
+    // open: 0 = folded (tight stack at centre), 1 = wide arc spanning ~163–1756
     fanCards.forEach(function (card, i) {
       var half = i < 6 ? 0 : 1;          // left half 0–5, right half 6–11
       var pos = half === 0 ? 5 - i : i - 6; // 0 = innermost, 5 = outermost
       var dir = half === 0 ? -1 : 1;
-      var openAngle = 4 + pos * 6;       // 4° innermost … 34° outermost — cards stay readable, not edge-on slivers
+      var openAngle = 0;             // flat when open — any rotateY creates depth variation across the card (320px × sin(angle)) that beats the 5px translateZ step, so in the preserve-3d sort an outer card's inner edge lands CLOSER than its inner neighbour's outer edge and the middle cards get squeezed from both sides; the fan look comes from the x-spread, the Y arc and the in-plane tilt instead
       var closedAngle = pos === 0 ? 6 : 78;
       var angle = closedAngle + (openAngle - closedAngle) * open;
-      var z = -pos * 10 * open;
+      var z = -pos * 5 * open;
       var x = dir * FAN_X[pos] * open;
-      // arc depth: outer cards rise on a parabola — pos 5 rises 100px, so the
-      // fan's top/bottom variation is ~130px (reference ~100px+); flat before.
-      var y = -(pos * pos) * 4 * open;
+      // arc depth: outer cards rise on a parabola — pos 5 rises 162px, so the
+      // fan's top-edge sag at peak open is ≥120px (reference ~100px+).
+      var y = -(pos * pos) * 6.5 * open;
       // hand-fan tilt: outer cards lean out in-plane, scaled by open so the
       // folded stack stays a clean vertical stack.
-      var rz = dir * pos * 2 * open;
+      var rz = dir * pos * 1.5 * open;
       var o = pos === 0 ? 1 : 0.25 + 0.75 * open;
       card.style.transform = 'translate(-50%,-50%) translateX(' + x.toFixed(1) + 'px) translateY(' + y.toFixed(1) + 'px) rotateY(' + (dir * angle).toFixed(1) + 'deg) rotateZ(' + rz.toFixed(1) + 'deg) translateZ(' + z.toFixed(1) + 'px)';
       card.style.transformOrigin = half === 0 ? '100% 50%' : '0% 50%';
@@ -435,12 +449,12 @@
     return 'polygon(' + pts.join(',') + ')';
   }
   var WAVY_IN = wavy(8, 14, 1.5), WAVY_FULL = wavy(0, 0, 0.8);
-  // Slit-wipe: the same 25-point polygon as wavy(), but collapsed to a thin
-  // horizontal slit at the vertical centre (iny 48.5 → band 48.5–51.5%).
-  // Same point count and order as WAVY_FULL, so GSAP interpolates between
-  // them — the reference's masked wipe expanding from a slit, with the wavy
-  // edge kept at full open. The old trapezoid warp (WAVY_IN) is retired.
-  var WAVY_SLIT = wavy(8, 48.5, 1.5);
+  // Slit-wipe (round 4): a NARROW VERTICAL slit at the viewport centre —
+  // wavy(49.6, 0, 0.3) is a ~15px-wide full-height band at x 49.6–50.4%,
+  // same 25-point structure and point order as WAVY_FULL, so GSAP
+  // interpolates it into the full rect as the slit EXPANDS HORIZONTALLY.
+  // The old wavy(8, 48.5, 1.5) was a horizontal band expanding vertically.
+  var WAVY_SLIT = wavy(49.6, 0, 0.3);
   if ('IntersectionObserver' in window) {
     var ringObs = new IntersectionObserver(function (es) {
       es.forEach(function (en) {
@@ -583,6 +597,10 @@
   }
   var drawerConsole = $('#drawerConsole');
   if (drawerConsole) drawerConsole.addEventListener('click', function () { closeDrawer(); openConsole(); });
+  // Footer console trigger: "ACTIVATE CONSOLE FOR ACCESS..." is a real
+  // button (round 4 — it was plain text and clicked nothing).
+  var footConsole = $('#footConsole');
+  if (footConsole) footConsole.addEventListener('click', function () { openConsole(); });
   document.addEventListener('keydown', function (e) {
     if (e.key === '`' && !e.ctrlKey && !e.metaKey && document.activeElement !== consoleInput) {
       e.preventDefault();
