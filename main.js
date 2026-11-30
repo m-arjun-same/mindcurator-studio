@@ -356,6 +356,81 @@
       scrollTrigger: { trigger: '#interludeDark', start: 'top bottom', end: 'bottom top', scrub: true } });
   }
 
+  /* ---------- 002/003 + INTERLUDE — drag-pan (round 8) ----------
+     Re-probe 6 dragged the 002 floating-city pano and got 0 changed
+     pixels: the drag handler only ever existed on `.pano` sections, so
+     the story panos had no handler at all. The story images are natively
+     wider than the viewport under object-fit:cover (002: 2352x1008 ->
+     ~2329px rendered at 1919px viewport, ~205px overflow per side;
+     003: 2240x1120 -> ~1996px, ~38px), plus the GSAP zoom, so there is
+     real room to pan into. The drag applies via gsap.set x, which
+     composes with the scrub's scale in GSAP's transform cache (the
+     scrub only animates scale, so it never clobbers x); without GSAP
+     it falls back to a plain translateX. The clamp is recomputed from
+     the live rendered width, and re-clamped on scroll (the scrub
+     changes scale, which changes the overflow — a drag held past the
+     new limit would otherwise expose the section background).
+     Handler is on the section so presses on the shade/HUD/headline
+     bubble to it. */
+  var storyDrags = [];
+  $$('.story-sec, .interlude-dark').forEach(function (sec) {
+    var img = $('.story-img, .interlude-dark-img', sec);
+    if (!img) return;
+    img.draggable = false;
+    var st = { img: img, dragX: 0, dragging: false, startX: 0, startVal: 0, maxPan: 0 };
+    storyDrags.push(st);
+    // Overflow must be measured on the RENDERED image content, not the
+    // border box: object-fit:cover renders the image wider than its box
+    // (002: 2352x1008 in a 1919x998 box -> ~2329px wide), so the border
+    // box understates the room by ~4x (52px vs ~268px at scale 1.05).
+    function contentMaxPan() {
+      var nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !nh) return Math.max(0, (img.getBoundingClientRect().width - window.innerWidth) / 2);
+      var m = new DOMMatrix(getComputedStyle(img).transform);
+      var s = Math.abs(m.a) || 1;
+      var boxW = img.getBoundingClientRect().width / s, boxH = img.getBoundingClientRect().height / s;
+      var cover = Math.max(boxW / nw, boxH / nh);
+      return Math.max(0, (nw * cover * s - window.innerWidth) / 2);
+    }
+    function curMaxPan() { return contentMaxPan(); }
+    function setX(x) {
+      if (window.gsap) gsap.set(img, { x: x });
+      else img.style.transform = 'translateX(' + x.toFixed(0) + 'px)';
+    }
+    sec.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse') e.preventDefault();
+      st.dragging = true; st.startX = e.clientX; st.startVal = st.dragX; st.maxPan = curMaxPan();
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!st.dragging) return;
+      st.dragX = Math.max(-st.maxPan, Math.min(st.maxPan, st.startVal + (e.clientX - st.startX)));
+      setX(st.dragX);
+    });
+    window.addEventListener('pointerup', function () { st.dragging = false; });
+    window.addEventListener('pointercancel', function () { st.dragging = false; });
+  });
+  // Re-clamp on scroll: the zoom scrub changes the rendered width, so a
+  // drag that was legal at one scroll position can exceed the overflow
+  // at another and expose the section background.
+  window.addEventListener('scroll', function () {
+    storyDrags.forEach(function (st) {
+      var img = st.img, nw = img.naturalWidth, nh = img.naturalHeight, m;
+      if (nw && nh) {
+        m = new DOMMatrix(getComputedStyle(img).transform);
+        var s = Math.abs(m.a) || 1;
+        var boxW = img.getBoundingClientRect().width / s, boxH = img.getBoundingClientRect().height / s;
+        m = Math.max(0, (nw * Math.max(boxW / nw, boxH / nh) * s - window.innerWidth) / 2);
+      } else {
+        m = Math.max(0, (img.getBoundingClientRect().width - window.innerWidth) / 2);
+      }
+      if (Math.abs(st.dragX) > m) {
+        st.dragX = st.dragX < 0 ? -m : m;
+        if (window.gsap) gsap.set(st.img, { x: st.dragX });
+        else st.img.style.transform = 'translateX(' + st.dragX.toFixed(0) + 'px)';
+      }
+    });
+  }, { passive: true });
+
   /* ---------- 004 FAN (engine: 12 image-only cards, 3D arc, opens + folds with scroll) ---------- */
   var fan = $('#fan');
   var fanCards = fan ? $$('.fan-card', fan) : [];
