@@ -1,10 +1,12 @@
-@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(ibmplexmono-400.woff2) format('woff2')}
-@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(ibmplexmono-500.woff2) format('woff2')}
-@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url(ibmplexmono-600.woff2) format('woff2')}
-@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(inter-400.woff2) format('woff2')}
-@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(inter-500.woff2) format('woff2')}
-@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(inter-600.woff2) format('woff2')}
-@font-face{font-family:'Orbitron';font-style:normal;font-weight:400;font-display:swap;src:url(orbitron-400.woff2) format('woff2')}
-@font-face{font-family:'Orbitron';font-style:normal;font-weight:700;font-display:swap;src:url(orbitron-700.woff2) format('woff2')}
-@font-face{font-family:'Orbitron';font-style:normal;font-weight:800;font-display:swap;src:url(orbitron-800.woff2) format('woff2')}
-@font-face{font-family:'Orbitron';font-style:normal;font-weight:900;font-display:swap;src:url(orbitron-900.woff2) format('woff2')}
+/* Real KPRVerse font files (assets, not engine code) — @font-face exactly as the
+   engine declares them (Home.3f2d3f45.css / entry.6ad9710f.css). */
+@font-face{font-display:swap;font-family:ABCWhyteInktrap;font-stretch:75% 125%;font-weight:125 950;src:url(./ABCWhyteInktrapVariable.woff2) format("woff2-variations")}
+@font-face{font-display:swap;font-family:ABCWhytePlus;font-stretch:75% 125%;font-weight:125 950;src:url(./ABCWhytePlusVariable.woff2) format("woff2-variations")}
+@font-face{font-display:swap;font-family:ABCWhyte;font-stretch:75% 125%;font-weight:125 950;src:url(./ABCWhyteVariable.woff2) format("woff2-variations")}
+@font-face{font-display:swap;font-family:Hexaframe;src:url(./HexaframeCF-Bold.otf) format("opentype")}
+@font-face{font-display:swap;font-family:IBMPlexMono;font-weight:400;src:url(./IBMPlexMono-Regular.ttf) format("truetype")}
+@font-face{font-display:swap;font-family:IBMPlexMono;font-weight:500;src:url(./IBMPlexMono-Text.ttf) format("truetype")}
+@font-face{font-display:swap;font-family:IBMPlexMono;font-weight:600;src:url(./IBMPlexMono-Medium.ttf) format("truetype")}
+@font-face{font-display:swap;font-family:IBMPlexMono;font-weight:700;src:url(./IBMPlexMono-Bold.ttf) format("truetype")}
+@font-face{font-display:swap;font-family:Fraktion;font-weight:500;src:url(./PPFraktionSans-Medium.ttf) format("truetype")}
+@font-face{font-display:swap;font-family:Fraktion;font-weight:700;src:url(./PPFraktionSans-Bold.ttf) format("truetype")}

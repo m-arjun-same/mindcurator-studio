@@ -1,5 +1,6 @@
-/* MindCurator Studio × KPRVerse — REBUILD v2, own code.
-   GSAP 3.10.4 + ScrollTrigger vendored. All motion degrades gracefully
+/* MindCurator Studio × KPRVerse — OWN CODE, learn-then-rebuild.
+   GSAP 3.10.4 + ScrollTrigger vendored. Motion values from the real engine
+   (see ~/workspace/mindcurator-owncode-spec.md). All motion degrades gracefully
    (no GSAP / reduced motion => static final states, everything readable). */
 (function () {
   'use strict';
@@ -8,43 +9,102 @@
   if (hasGSAP && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+  window.MC = window.MC || {};
+  window.MC.soundOn = false;
 
-  /* ---------- LOADER ---------- */
+  /* ---------- SOUND (rail toggle + loader button; controls film audio) ---------- */
+  var audioCtx = null;
+  function blip() {
+    if (!window.MC.soundOn) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = 660;
+      g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + 0.2);
+    } catch (e) { /* audio unavailable — toggle still works */ }
+  }
+  function setSound(on, silent) {
+    window.MC.soundOn = on;
+    var rail = $('#railSound'), txt = $('#loaderSoundTxt');
+    if (rail) { rail.setAttribute('aria-pressed', String(on)); $('.rail-sound-txt', rail).textContent = on ? 'SOUND ON' : 'SOUND OFF'; }
+    if (txt) txt.textContent = on ? 'SOUND ON' : 'CLICK TO ENABLE SOUND';
+    var cv = $('#caseVideo'), tv = $('#trailerVideo');
+    if (cv) cv.muted = !on;
+    if (tv) tv.muted = !on;
+    if (on && !silent) blip();
+    document.dispatchEvent(new CustomEvent('mc:sound', { detail: { on: on } }));
+  }
+  var railSound = $('#railSound');
+  if (railSound) railSound.addEventListener('click', function () { setSound(!window.MC.soundOn); });
+  var loaderSound = $('#loaderSound');
+  if (loaderSound) loaderSound.addEventListener('click', function () { setSound(!window.MC.soundOn); });
+
+  /* ---------- LOADER (real preload: fonts + key images; GLB flags via window.MC) ---------- */
   var loader = $('#loader');
   var loaderPct = $('#loaderPct');
   var loaderBar = $('#loaderBar');
+  var loaderUrl = $('#loaderUrl');
+  var URLS = ['MINDCURATORSTUDIO.COM', 'MINDCURATORSTUDIO.COM/WORK/CAFE-BREIZH/HERO/01',
+    'MINDCURATORSTUDIO.COM/SERVICES/ONLINE-STORES', 'MINDCURATORSTUDIO.COM/CASES/MAGUVA'];
+  var PRELOAD = ['assets/hero-painted.webp', 'assets/peach-panorama.webp', 'assets/peach-panorama-003.webp',
+    'assets/pano-services.webp', 'assets/pano-process.webp', 'assets/pano-pricing.webp',
+    'assets/interlude-portrait.webp', 'assets/cafe-poster.jpg', 'assets/maguva-poster.jpg',
+    'assets/fan/card-left-01.webp', 'assets/fan/card-right-01.webp'];
+  var loaded = 0, total = PRELOAD.length + 1, done = false, t0 = performance.now();
+  function setProgress(p) {
+    var n = Math.round(p * 100);
+    if (loaderPct) loaderPct.textContent = 'LOADING - ' + String(n).padStart(2, '0') + '%';
+    if (loaderBar) loaderBar.style.width = (p * 100).toFixed(1) + '%';
+    if (loaderUrl) loaderUrl.textContent = URLS[Math.min(URLS.length - 1, Math.floor(p * URLS.length))];
+  }
   function loaderDone() {
-    if (!loader) return;
+    if (done || !loader) return;
+    done = true;
+    setProgress(1);
     loader.classList.add('done');
     setTimeout(function () { if (loader.parentNode) loader.parentNode.removeChild(loader); }, 700);
+    document.dispatchEvent(new CustomEvent('mc:loaded'));
     $$('.hero .scr').forEach(scramble);
   }
   if (loader) {
-    if (RM) {
-      loaderPct.textContent = 'LOADING - 100%';
-      loaderBar.style.width = '100%';
-      loaderDone();
-    } else {
-      var t0 = performance.now(), DUR = 2200;
-      (function tick(t) {
-        var p = Math.min(1, (t - t0) / DUR);
-        var n = Math.round(p * 100);
-        loaderPct.textContent = 'LOADING - ' + String(n).padStart(2, '0') + '%';
-        loaderBar.style.width = (p * 100).toFixed(1) + '%';
-        if (p < 1) requestAnimationFrame(tick); else loaderDone();
-      })(t0);
+    if (RM) { loaderDone(); }
+    else {
+      var minMs = 1200, maxMs = 9000;
+      PRELOAD.forEach(function (src) {
+        var im = new Image();
+        im.onload = im.onerror = function () { loaded++; setProgress(Math.min(0.92, loaded / total)); };
+        im.src = src;
+      });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { loaded++; });
+      var iv = setInterval(function () {
+        var el = performance.now() - t0;
+        var p = Math.min(0.92, loaded / total);
+        if (window.MC.heroReady) p = Math.max(p, 0.96);
+        setProgress(p);
+        if ((loaded >= total || window.MC.heroReady) && el >= minMs) { clearInterval(iv); loaderDone(); }
+        else if (el >= maxMs) { clearInterval(iv); loaderDone(); }
+      }, 100);
     }
-    var snd = $('#loaderSound'), sndTxt = $('#loaderSoundTxt');
-    if (snd) snd.addEventListener('click', function () {
-      sndTxt.textContent = sndTxt.textContent.indexOf('ENABLE') !== -1 ? 'SOUND ON' : 'CLICK TO ENABLE SOUND';
-    });
   }
 
-  /* ---------- SCRAMBLE (deterministic, settles EXACTLY in <=1.2s) ---------- */
+  /* ---------- SCRAMBLE (engine "hackyText": resolves exactly, never gibberish at rest)
+     Scrambles ONLY the leading text node — child elements (hero .sub tags
+     01W/02P/03R) survive. Setting el.textContent here would destroy them. ---------- */
   var GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@/';
+  function textNodeOf(el) {
+    for (var n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3 && n.textContent.trim().length) return n;
+    }
+    return null;
+  }
   function scramble(el) {
     var final = el.getAttribute('data-final') || el.textContent;
-    if (RM) { el.textContent = final; return; }
+    var node = textNodeOf(el);
+    if (RM) { if (node) node.textContent = final; else el.textContent = final; return; }
+    if (!node) { el.textContent = final; return; }
     var len = final.length, dur = 1100, start = performance.now();
     var seed = 7;
     for (var i = 0; i < final.length; i++) seed = (seed * 31 + final.charCodeAt(i)) >>> 0;
@@ -56,9 +116,9 @@
         if (j < reveal || final[j] === ' ') out += final[j];
         else out += GLYPHS[Math.floor(rnd() * GLYPHS.length)];
       }
-      el.textContent = out;
+      node.textContent = out;
       if (p < 1) requestAnimationFrame(tick);
-      else el.textContent = final; /* exact rest state, never gibberish */
+      else node.textContent = final;
     }
     requestAnimationFrame(tick);
   }
@@ -70,12 +130,12 @@
     }, { threshold: 0.4 });
     $$('.scr').forEach(function (el) { if (!el.closest('.hero')) so.observe(el); });
   } else {
-    $$('.scr').forEach(function (el) { el.textContent = el.getAttribute('data-final') || el.textContent; });
+    $$('.scr').forEach(function (el) { scramble(el); }); // scramble() preserves child nodes and handles reduced motion
   }
 
-  /* ---------- HEADER INVERSION (geometry — no wordmark override) ---------- */
+  /* ---------- HEADER INVERSION (geometry — reads the section under the 70px band) ---------- */
   var head = $('#siteHead'), rail = $('#rail');
-  var themed = $$('section[data-theme], footer[data-theme]'); /* NOT the fixed header: it matched its own dark theme first and never flipped */
+  var themed = $$('section[data-theme], footer[data-theme]');
   var lastTheme = 'dark';
   function updateHeader() {
     var y = 40, theme = lastTheme;
@@ -86,6 +146,17 @@
     lastTheme = theme;
     if (head) head.setAttribute('data-theme', theme);
     if (rail) rail.setAttribute('data-theme', theme);
+    // square bullet on the nav link whose section is in view (engine behaviour)
+    var links = $$('.head-nav a');
+    var map = { '#cases': 0, '#services': 1, '#process': 2, '#pricing': 3 };
+    links.forEach(function (a) { a.classList.remove('is-active'); });
+    for (var j = 0; j < themed.length; j++) {
+      var id = '#' + themed[j].id;
+      if (id in map) {
+        var rr = themed[j].getBoundingClientRect();
+        if (rr.top <= 200 && rr.bottom > 200) { links[map[id]].classList.add('is-active'); break; }
+      }
+    }
   }
   var ticking = false;
   function onScroll() {
@@ -105,13 +176,73 @@
   $('#railBurger').addEventListener('click', openDrawer);
   $('#drawerClose').addEventListener('click', closeDrawer);
   $$('.drawer-link', drawer).forEach(function (a) { a.addEventListener('click', closeDrawer); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDrawer(); closeOverlay('caseOverlay'); closeOverlay('contactOverlay'); closeOverlay('consoleOverlay'); } });
 
-  /* ---------- TRAILER (001 showreel) ---------- */
+  /* ---------- OVERLAYS (shared open/close) ---------- */
+  function openOverlay(id) {
+    var o = $('#' + id);
+    if (!o) return;
+    o.classList.add('open'); o.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    var inp = o.querySelector('input');
+    if (inp) inp.focus();
+  }
+  function closeOverlay(id) {
+    var o = $('#' + id);
+    if (!o || !o.classList.contains('open')) return;
+    o.classList.remove('open'); o.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if (id === 'caseOverlay') { var v = $('#caseVideo'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } }
+  }
+  $$('[data-close]').forEach(function (el) {
+    el.addEventListener('click', function () { closeOverlay(el.getAttribute('data-close')); });
+  });
+
+  /* ---------- CASE LIGHTBOX (feature 1: the 5 films wired into 001/004) ---------- */
+  var CASES = {
+    cafe: { title: 'CAFÉ BREIZH', film: 'assets/cafe.mp4', poster: 'assets/cafe-poster.jpg',
+      copy: 'Giving a third-generation Las Vegas bakery a website as crafted as its pastry.',
+      stat: '2 LOCATIONS IN LAS VEGAS', link: 'https://m-arjun-same.github.io/cafe-breizh/' },
+    citypaws: { title: 'CITYPAWS', film: 'assets/citypaws.mp4', poster: 'assets/citypaws-stat.webp',
+      copy: 'Helping a Houston dog salon fill its chairs with doodles, poodles and a drone\u2019s-eye view.',
+      stat: '4.5★ GOOGLE RATING', link: 'https://m-arjun-same.github.io/citypaws-grooming/' },
+    maguva: { title: 'MAGUVA', film: 'assets/maguva.mp4', poster: 'assets/maguva-poster.jpg',
+      copy: 'Giving a since-1999 saree house its very first website — one that unfolds like a drape.',
+      stat: '4.7★ GOOGLE RATING · 2,143 REVIEWS', link: 'https://m-arjun-same.github.io/maguva/' },
+    malgudi: { title: 'MALGUDI COFFEE HOUSE', film: 'assets/malgudi.mp4', poster: 'assets/malgudi-stat.jpg',
+      copy: 'Pouring a KPHB coffee house\u2019s famous filter coffee into a website.',
+      stat: '₹35 THE FAMOUS FILTER COFFEE', link: 'https://m-arjun-same.github.io/malgudi-coffee-house/' },
+    mayuri: { title: 'MAYURI FOOTWEARS', film: 'assets/mayuri.mp4', poster: 'assets/mayuri-poster.jpg',
+      copy: 'Helping a Kukatpally footwear store put its best foot forward online.',
+      stat: '3 ROOMS — MEN · WOMEN · KIDS', link: 'https://m-arjun-same.github.io/mayuri-footwears/' }
+  };
+  function openCase(id) {
+    var c = CASES[id];
+    if (!c) return;
+    $('#caseTitle').textContent = c.title;
+    $('#caseCopy').textContent = c.copy;
+    $('#caseStat').textContent = c.stat;
+    var visit = $('#caseVisit');
+    visit.href = c.link;
+    var v = $('#caseVideo');
+    v.poster = c.poster;
+    v.src = c.film;
+    v.muted = !window.MC.soundOn;
+    openOverlay('caseOverlay');
+    v.play().catch(function () { /* autoplay blocked until gesture — user clicked, so rare */ });
+  }
+  $$('.fan-card').forEach(function (card) {
+    card.addEventListener('click', function () { openCase(card.getAttribute('data-case')); });
+  });
+  $$('[data-case-link]').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); openCase(a.getAttribute('data-case-link')); });
+  });
+
+  /* ---------- TRAILER (001 showreel, inline play) ---------- */
   var vid = $('#trailerVideo'), playBtn = $('#trailerPlay');
   if (vid && playBtn) {
     playBtn.addEventListener('click', function () {
-      if (vid.paused) { vid.play(); playBtn.style.opacity = '0'; playBtn.style.pointerEvents = 'none'; }
+      if (vid.paused) { vid.muted = !window.MC.soundOn; vid.play(); playBtn.style.opacity = '0'; playBtn.style.pointerEvents = 'none'; }
     });
     vid.addEventListener('click', function () {
       vid.pause(); playBtn.style.opacity = '1'; playBtn.style.pointerEvents = 'auto';
@@ -119,17 +250,17 @@
     vid.addEventListener('pause', function () { playBtn.style.opacity = '1'; playBtn.style.pointerEvents = 'auto'; });
   }
 
-  /* ---------- HUD COUNTER (002) ---------- */
+  /* ---------- HUD COUNTER (002 — payload says [47%]) ---------- */
   var hudNum = $('#hudNum');
   var hudDone = false;
   function runHud() {
     if (hudDone || !hudNum) return;
     hudDone = true;
-    if (RM) { hudNum.textContent = '100'; return; }
+    if (RM) { hudNum.textContent = '47'; return; }
     var s = performance.now();
     (function tick(t) {
       var p = Math.min(1, (t - s) / 2000);
-      hudNum.textContent = String(Math.round(p * 100)).padStart(2, '0');
+      hudNum.textContent = String(Math.round(p * 47)).padStart(2, '0');
       if (p < 1) requestAnimationFrame(tick);
     })(s);
   }
@@ -141,7 +272,7 @@
     if (sp) ho.observe(sp);
   }
 
-  /* ---------- 002/003 — two separate screens, slow zoom each ---------- */
+  /* ---------- 002/003 — slow zoom each ---------- */
   if (hasGSAP && !RM) {
     $$('.story-sec').forEach(function (sec) {
       var img = $('.story-img', sec);
@@ -151,24 +282,38 @@
     });
   }
 
-  /* ---------- 004 FAN (flat arc, 10 cards, no rotation, no duplication) ---------- */
+  /* ---------- 004 FAN (engine: 12 image-only cards, 3D arc, opens + folds with scroll) ---------- */
   var fan = $('#fan');
   var fanCards = fan ? $$('.fan-card', fan) : [];
-  (function layoutFan() {
-    var n = fanCards.length, mid = (n - 1) / 2;
+  function fanLayout(open) {
+    // open: 0 = folded (2 centre cards visible), 1 = wide arc
     fanCards.forEach(function (card, i) {
-      var d = i - mid;
-      var x = d * 145;
-      var y = Math.pow(Math.abs(d), 2) * 7;
-      var sc = 1 - Math.abs(d) * 0.035;
-      var o = 1 - Math.abs(d) * 0.04;
-      card.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+      var half = i < 6 ? 0 : 1;          // left half 0–5, right half 6–11
+      var pos = half === 0 ? 5 - i : i - 6; // 0 = innermost, 5 = outermost
+      var dir = half === 0 ? -1 : 1;
+      var openAngle = 6 + pos * 10.4;    // 6° innermost … 58° outermost
+      var closedAngle = pos === 0 ? 6 : 78;
+      var angle = closedAngle + (openAngle - closedAngle) * open;
+      var z = -pos * 34 * open;
+      var x = dir * pos * 26 * open;
+      var o = pos === 0 ? 1 : 0.25 + 0.75 * open;
+      card.style.transform = 'translate(-50%,-50%) translateX(' + x.toFixed(1) + 'px) rotateY(' + (dir * angle).toFixed(1) + 'deg) translateZ(' + z.toFixed(1) + 'px)';
+      card.style.transformOrigin = half === 0 ? '100% 50%' : '0% 50%';
       card.style.opacity = o.toFixed(2);
-      card.style.zIndex = String(20 - Math.abs(d));
+      card.style.zIndex = String(20 - pos);
     });
-  })();
+  }
+  fanLayout(0);
+  if (hasGSAP && !RM) {
+    ScrollTrigger.create({
+      trigger: '#cases', start: 'top bottom', end: 'bottom top', scrub: true,
+      onUpdate: function (self) { fanLayout(Math.sin(self.progress * Math.PI)); }
+    });
+  } else {
+    fanLayout(1);
+  }
 
-  /* ---------- PANORAMAS ---------- */
+  /* ---------- PANORAMAS (wavy mask, ring, drag, shell + detail card mid-scroll) ---------- */
   function wavy(inx, iny, amp) {
     var pts = [], n = 6, i, t;
     for (i = 0; i <= n; i++) { t = i / n; pts.push((inx + t * (100 - 2 * inx)).toFixed(2) + '% ' + (iny + Math.sin(t * Math.PI * 2) * amp).toFixed(2) + '%'); }
@@ -178,21 +323,20 @@
     return 'polygon(' + pts.join(',') + ')';
   }
   var WAVY_IN = wavy(8, 14, 1.5), WAVY_FULL = wavy(0, 0, 0.8);
-  /* ring: visible from the moment the pano is in view (no hover needed),
-     stays at viewport centre, hidden over text; drag still works */
   if ('IntersectionObserver' in window) {
     var ringObs = new IntersectionObserver(function (es) {
       es.forEach(function (en) {
         var r = $('.pano-ring', en.target);
         if (r) r.classList.toggle('inview', en.isIntersecting);
       });
-    }, { threshold: 0.4 });
+    }, { threshold: 0.1 }); // 0.4 can never fire: a 270vh pano is at most ~37% visible
     $$('.pano').forEach(function (p) { ringObs.observe(p); });
   }
   $$('.pano').forEach(function (pano) {
     var mask = $('.pano-mask', pano);
     var img = $('.pano-img', pano);
     var ring = $('.pano-ring', pano);
+    var shell = $('.pano-shell', pano);
     var dragX = 0, dragging = false, dragStartX = 0, dragStartVal = 0, lastP = 0;
 
     function applyImg(p) {
@@ -204,18 +348,19 @@
     applyImg(0);
 
     if (hasGSAP && !RM) {
-      /* wavy entry: full-bleed by the time the section top reaches the viewport top */
       gsap.fromTo(mask, { clipPath: WAVY_IN }, { clipPath: WAVY_FULL, ease: 'none',
         scrollTrigger: { trigger: pano, start: 'top bottom', end: 'top top', scrub: true } });
-      /* wavy exit as the section leaves */
       gsap.fromTo(mask, { clipPath: WAVY_FULL }, { clipPath: WAVY_IN, ease: 'none',
         scrollTrigger: { trigger: pano, start: 'bottom bottom', end: 'bottom top', scrub: true } });
-      /* slow zoom + pan while pinned */
-      gsap.to({}, { scrollTrigger: { trigger: pano, start: 'top top', end: 'bottom bottom', scrub: true,
-        onUpdate: function (self) { applyImg(self.progress); } } });
-    }
+      // zoom/pan + shell/detail fade, driven by scroll progress (ScrollTrigger.create,
+      // not a dummy gsap.to({}) — an empty tween's onUpdate never fires reliably)
+      ScrollTrigger.create({ trigger: pano, start: 'top top', end: 'bottom bottom',
+        onUpdate: function (self) {
+          applyImg(self.progress);
+          if (shell) shell.classList.toggle('on', self.progress > 0.25 && self.progress < 0.75);
+        } });
+    } else if (shell) { shell.classList.add('on'); }
 
-    /* ring: stays at viewport centre, shows on hover, hidden over text */
     mask.addEventListener('pointermove', function (e) {
       ring.classList.add('show');
       if (dragging) {
@@ -234,5 +379,114 @@
     });
   });
 
+  /* ---------- WORDMARK FIT (CTA text; footer uses the SVG asset) ----------
+     Two steps, independent: font-size fit lands the visual height (~257px,
+     the fork's measured value); then a scaleX correction lands the exact
+     width (~1630px, x155–1785). The font-size step alone undershoots width
+     (1434px measured) because Hexaframe's advances are narrower than the
+     fit assumes — scaleX closes the gap without touching the height. */
+  function fitWordmark(el, target) {
+    if (!el) return;
+    var inner = el.querySelector('span') || el;
+    if (window.innerWidth <= 767) { inner.style.fontSize = ''; inner.style.transform = ''; return; }
+    inner.style.fontSize = '';
+    inner.style.transform = 'scaleY(1.5)';
+    var w = inner.scrollWidth || inner.getBoundingClientRect().width;
+    if (w > 0) inner.style.fontSize = (parseFloat(getComputedStyle(inner).fontSize) * target / w).toFixed(1) + 'px';
+    var rw = inner.getBoundingClientRect().width;
+    if (rw > 0 && Math.abs(rw - target) > 2) {
+      inner.style.transform = 'scale(' + (target / rw).toFixed(3) + ', 1.5)';
+    }
+  }
+  function fitAll() {
+    fitWordmark($('#ctaWord'), Math.min(window.innerWidth - 320, 1630));
+  }
+  window.addEventListener('load', fitAll);
+  window.addEventListener('resize', fitAll);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll); // webfonts swap after load; re-fit then
+  fitAll();
+
+  /* ---------- CONTACT FLOW (feature 2: budget-first, free-sample-first) ---------- */
+  var flow = { service: null, budget: null, sample: null };
+  function showStep(n) {
+    $$('.contact-step').forEach(function (s) { s.hidden = s.getAttribute('data-step') !== String(n); });
+  }
+  function openContact() { flow = { service: null, budget: null, sample: null }; showStep(1); openOverlay('contactOverlay'); }
+  var ctaChat = $('#ctaChat'), footBook = $('#footBook');
+  if (ctaChat) ctaChat.addEventListener('click', openContact);
+  if (footBook) footBook.addEventListener('click', openContact);
+  $$('#serviceOpts button').forEach(function (b) {
+    b.addEventListener('click', function () { flow.service = b.getAttribute('data-service'); showStep(2); });
+  });
+  $$('#budgetOpts button').forEach(function (b) {
+    b.addEventListener('click', function () { flow.budget = b.getAttribute('data-budget'); showStep(3); });
+  });
+  $$('#sampleOpts button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      flow.sample = b.getAttribute('data-sample');
+      var sum = 'You need ' + (flow.service || 'a website') + ' · Budget: ' + (flow.budget || 'not shared') + ' · ' + flow.sample + '.';
+      $('#contactSummary').textContent = sum;
+      var msg = 'Hi MindCurator Studio! I need ' + (flow.service || 'a website') + '. My budget: ' + (flow.budget || 'prefer not to say') + '. ' + flow.sample + '.';
+      $('#contactWa').href = 'https://wa.me/919398359538?text=' + encodeURIComponent(msg);
+      showStep(4);
+    });
+  });
+
+  /* ---------- STUDIO CONSOLE (feature 3: engine-style terminal, verified texts) ---------- */
+  var COMMANDS = {
+    '!SERVICES': 'Website Design · Online Stores · 3D & Motion · Brand Identity · Care & Growth',
+    '!PROCESS': 'Understand → Free sample → Agreement → Build → Approval → Invoice + go-live → Handover',
+    '!PRICING': 'India from ₹10,000 · Abroad from $249 · Quoted in writing, before work starts.',
+    '!CASES': 'Café Breizh · CityPaws · Maguva · Malgudi · Mayuri',
+    '!SAMPLE': 'Free sample first — two mobile-first UI designs. You see it before paying anything.',
+    '!SUBSCRIPTION': 'Monthly plan, quoted per client. Edits, maintenance, SEO, hosting, domain management.',
+    '!CONTACT': 'themindcuratorstudio@gmail.com · WhatsApp +91 93983 59538 · @themindcurator_studio',
+    '!ABOUT': 'MindCurator Studio, Hyderabad. 20+ websites shipped. 5 cities. 2 countries. 100% own code.'
+  };
+  var consoleOut = $('#consoleOut'), consoleInput = $('#consoleInput');
+  function consolePrint(line) {
+    if (!consoleOut) return;
+    consoleOut.textContent += line + '\n';
+    consoleOut.scrollTop = consoleOut.scrollHeight;
+  }
+  function openConsole() {
+    openOverlay('consoleOverlay');
+    if (consoleOut && !consoleOut.textContent) {
+      consolePrint('M:/root');
+      consolePrint('!COMMANDS');
+      consolePrint('Access granted...');
+    }
+  }
+  var drawerConsole = $('#drawerConsole');
+  if (drawerConsole) drawerConsole.addEventListener('click', function () { closeDrawer(); openConsole(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '`' && !e.ctrlKey && !e.metaKey && document.activeElement !== consoleInput) {
+      e.preventDefault();
+      var o = $('#consoleOverlay');
+      if (o && o.classList.contains('open')) closeOverlay('consoleOverlay');
+      else { closeDrawer(); openConsole(); }
+    }
+  });
+  if (consoleInput) consoleInput.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var cmd = consoleInput.value.trim().toUpperCase();
+    consoleInput.value = '';
+    if (!cmd) return;
+    consolePrint('> ' + cmd);
+    if (cmd === '!COMMANDS' || cmd === 'HELP') {
+      consolePrint(Object.keys(COMMANDS).join('  '));
+    } else if (COMMANDS[cmd]) {
+      consolePrint(COMMANDS[cmd]);
+    } else {
+      consolePrint('Unknown command. Try !COMMANDS');
+    }
+  });
+
   updateHeader();
+
+  /* ---------- SCROLLTRIGGER REFRESH (late fonts/images shift layout;
+     stale trigger positions make scrubbed sections fire at the wrong scroll) ---------- */
+  function refreshTriggers() { if (window.ScrollTrigger) ScrollTrigger.refresh(); }
+  window.addEventListener('load', refreshTriggers);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshTriggers);
 })();

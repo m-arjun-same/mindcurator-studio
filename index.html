@@ -6,7 +6,8 @@
 <title>MindCurator Studio — Websites People Remember</title>
 <meta name="description" content="MindCurator Studio, Hyderabad — we curate your business into a website people remember. Designed, built and shipped by one studio, in our own code.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="preload" href="assets/fonts/orbitron-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/ABCWhytePlusVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/HexaframeCF-Bold.otf" as="font" type="font/otf" crossorigin>
 <link rel="preload" href="assets/hero-painted.webp" as="image" fetchpriority="high">
 <link rel="preload" href="assets/peach-panorama.webp" as="image">
 <link rel="preload" href="assets/peach-panorama-003.webp" as="image">
@@ -17,7 +18,10 @@
 <link rel="preload" href="assets/cafe-poster.jpg" as="image">
 <link rel="preload" href="assets/maguva-poster.jpg" as="image">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="main.css?v=6">
+<link rel="stylesheet" href="main.css">
+<script type="importmap">
+{"imports":{"three":"./assets/vendor/three/three.module.js","three/addons/":"./assets/vendor/three/"}}
+</script>
 </head>
 <body>
 
@@ -25,7 +29,7 @@
 <div id="loader" aria-hidden="true">
   <div class="loader-line"><span id="loaderBar"></span></div>
   <div class="loader-pct mono" id="loaderPct">LOADING - 00%</div>
-  <div class="loader-url mono">MINDCURATORSTUDIO.COM</div>
+  <div class="loader-url mono" id="loaderUrl">MINDCURATORSTUDIO.COM</div>
   <button class="loader-sound mono" id="loaderSound" type="button" aria-label="Enable sound">
     <span class="sound-ring" aria-hidden="true"></span>
     <span id="loaderSoundTxt">CLICK TO ENABLE SOUND</span>
@@ -38,12 +42,12 @@
 <!-- HEADER -->
 <header class="site-head" id="siteHead" data-theme="dark">
   <nav class="head-nav mono" aria-label="Main">
-    <a href="#story">PROJECTS</a>
+    <a href="#cases">WORK</a>
     <a href="#services">SERVICES</a>
     <a href="#process">PROCESS</a>
     <a href="#pricing">PRICING</a>
   </nav>
-  <a class="head-cta mono" href="mailto:themindcuratorstudio@gmail.com">LET'S CHAT</a>
+  <a class="head-cta mono" href="https://wa.me/919398359538" target="_blank" rel="noreferrer">BOOK A CALL</a>
 </header>
 
 <!-- LEFT RAIL -->
@@ -53,7 +57,10 @@
     <path d="M22.5 2v76M2 40h41" stroke="currentColor" stroke-width="1.2"/>
     <circle cx="22.5" cy="40" r="4" stroke="currentColor" stroke-width="1.2"/>
   </svg>
-  <div class="rail-dots"><i></i><i></i><i></i></div>
+  <button class="rail-sound" id="railSound" type="button" aria-label="Toggle sound" aria-pressed="false">
+    <span class="rail-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="rail-sound-txt mono">SOUND OFF</span>
+  </button>
 </aside>
 
 <!-- DRAWER -->
@@ -62,7 +69,7 @@
     <p class="drawer-kicker mono">■ DISCOVER</p>
     <nav class="drawer-nav" aria-label="Menu">
       <a href="#hero" class="drawer-link is-active">STORY <span class="drawer-page mono">PAGE 001</span></a>
-      <a href="#cases" class="drawer-link">CASES</a>
+      <a href="#cases" class="drawer-link">WORK</a>
       <a href="#services" class="drawer-link">SERVICES</a>
       <a href="#process" class="drawer-link">PROCESS</a>
       <a href="#pricing" class="drawer-link">PRICING</a>
@@ -71,6 +78,7 @@
     <div class="drawer-rows">
       <p class="mono">■ CONNECT — <a href="https://www.instagram.com/themindcurator_studio" target="_blank" rel="noreferrer">INSTAGRAM</a> / <a href="https://wa.me/919398359538" target="_blank" rel="noreferrer">WHATSAPP</a></p>
       <p class="mono">■ MORE — <a href="mailto:themindcuratorstudio@gmail.com">themindcuratorstudio<wbr>@<wbr>gmail.com</a></p>
+      <p class="mono">■ <button class="drawer-console" id="drawerConsole" type="button">OPEN STUDIO CONSOLE</button> <span class="mono-dim">— press ` anywhere</span></p>
     </div>
     <p class="drawer-foot mono">EN&nbsp;&nbsp;·&nbsp;&nbsp;© 2026</p>
   </div>
@@ -88,35 +96,33 @@
 
   <!-- HERO -->
   <section class="hero" id="hero" data-theme="dark">
-    <img class="hero-img" src="assets/hero-painted.webp" alt="Painted portrait of a young Indian designer with teal light trails on dusty purple" fetchpriority="high">
+    <img class="hero-img" id="heroImg" src="assets/hero-painted.webp" alt="Painted portrait of a young Indian designer with teal light trails on dusty purple" fetchpriority="high">
+    <canvas class="hero-gl" id="heroGL" aria-hidden="true"></canvas>
     <div class="hero-tint" aria-hidden="true"></div>
     <p class="hero-intro">We curate your business into a website people remember — designed, built and shipped by one studio, in our own code.</p>
     <h1 class="hero-title" aria-label="Websites. People. Remember.">
-      <span class="hero-line l1 scr" data-final="WEBSITES">WEBSITES</span>
-      <span class="hero-line l2 scr" data-final="PEOPLE">PEOPLE</span>
-      <span class="hero-line l3 scr" data-final="REMEMBER.">REMEMBER.</span>
+      <span class="hero-line l1 scr" data-final="WEBSITES.">WEBSITES.<span class="sub mono">01W</span></span>
+      <span class="hero-line l2 scr" data-final="PEOPLE.">PEOPLE.<span class="sub mono">02P</span></span>
+      <span class="hero-line l3 scr" data-final="REMEMBER.">REMEMBER.<span class="sub mono">03R</span></span>
     </h1>
-    <span class="hero-tag t1 mono">01W</span>
-    <span class="hero-tag t2 mono">02P</span>
-    <span class="hero-tag t3 mono">03R</span>
     <p class="hero-scroll mono">SCROLL <span aria-hidden="true">&#8964;</span></p>
   </section>
 
   <!-- 001 STUDIO -->
   <section class="s001" id="story" data-theme="light">
     <p class="sec-label mono">001 ■ STUDIO</p>
-    <h2 class="h-big s001-h" aria-label="A website people remember, built in our own code.">
-      <span class="h-line scr" data-final="A WEBSITE PEOPLE REMEMBER,">A WEBSITE PEOPLE REMEMBER,</span>
-      <span class="h-line scr" data-final="BUILT IN OUR OWN CODE.">BUILT IN OUR OWN CODE.</span>
+    <h2 class="h-big s001-h" aria-label="A website people remember.">
+      <span class="h-line scr" data-final="A WEBSITE PEOPLE">A WEBSITE PEOPLE</span>
+      <span class="h-line scr" data-final="REMEMBER.">REMEMBER.</span>
     </h2>
     <figure class="card-001a"><img src="assets/chip1.jpg" alt="Studio work detail"><span class="fold" aria-hidden="true"></span></figure>
     <figure class="card-001b"><img src="assets/maguva-poster.jpg" alt="Maguva — saree house website by MindCurator Studio"></figure>
     <figure class="card-001c">
       <video id="trailerVideo" src="assets/cafe.mp4" poster="assets/cafe-poster.jpg" muted loop playsinline preload="metadata" aria-label="Café Breizh showreel film"></video>
       <button class="play-btn" id="trailerPlay" type="button" aria-label="Play showreel"><span aria-hidden="true">▶</span></button>
-      <figcaption class="mono">TRAILER V.004</figcaption>
+      <figcaption class="mono">SHOWREEL</figcaption>
     </figure>
-    <p class="s001-body">With 20+ sites shipped, design turns visitors into customers.</p>
+    <p class="s001-body">With over 20 websites shipped we have helped brands grow by using design to make first impressions that turn visitors into customers.</p>
     <p class="s001-trust mono">TRUSTED BY — CAFÉ BREIZH · CITYPAWS · MAGUVA · MALGUDI · MAYURI · PARADISE · SHASHICLICKS · VELMARA</p>
   </section>
 
@@ -125,12 +131,8 @@
     <img class="story-img" src="assets/peach-panorama.webp" alt="Painted peach mountain cloud sea with a floating city silhouette">
     <div class="story-shade" aria-hidden="true"></div>
     <div class="story-hud mono">
-      <p>//INITIALIZING STUDIO... [<span id="hudNum">00</span>%]</p>
-      <p>PROJECTS_SHIPPED 20+</p>
-      <p>CITIES_SERVED 5</p>
-      <p>COUNTRIES 2</p>
-      <p>100% OWN CODE</p>
-      <p>HYDERABAD — INDIA</p>
+      <p>//INITIALIZING MINDCURATOR STUDIO LOADING...[<span id="hudNum">00</span>%]</p>
+      <p>LOCATION_DATA PROJECT_ATTRIBUTES STUDIO TRANSMISSIONS</p>
     </div>
     <div class="story-geo mono">
       <p>17.3850&deg; N</p>
@@ -139,23 +141,23 @@
     <p class="story-geo-r mono">20+ SITES</p>
     <div class="story-002">
       <p class="sec-label mono light">002 &#9632;</p>
-      <h2 class="h-mid" aria-label="Making good brands great.">
-        <span class="h-line scr" data-final="MAKING GOOD">MAKING GOOD</span>
-        <span class="h-line scr" data-final="BRANDS GREAT.">BRANDS GREAT.</span>
+      <h2 class="h-mid" aria-label="Making good brands great with design.">
+        <span class="h-line scr" data-final="MAKING GOOD BRANDS">MAKING GOOD BRANDS</span>
+        <span class="h-line scr" data-final="GREAT WITH DESIGN.">GREAT WITH DESIGN.</span>
       </h2>
     </div>
   </section>
 
   <!-- 003 — SAME PEACH PANORAMA, SCREEN TWO -->
-  <section class="story-sec" id="story003" data-theme="dark">
+  <section class="story-sec story-003-sec" id="story003" data-theme="dark">
     <img class="story-img" src="assets/peach-panorama-003.webp" alt="Painted dusk peach mountain cloud sea with a floating city silhouette and a winding path of light">
     <div class="story-shade" aria-hidden="true"></div>
     <div class="story-003">
       <p class="sec-label mono light">003 &#9632;</p>
-      <h2 class="h-mid" aria-label="The difference between good and great.">
-        <span class="h-line scr" data-final="THE DIFFERENCE">THE DIFFERENCE</span>
-        <span class="h-line scr" data-final="BETWEEN GOOD">BETWEEN GOOD</span>
-        <span class="h-line scr" data-final="AND GREAT.">AND GREAT.</span>
+      <h2 class="h-mid" aria-label="The difference between good and great is in the website.">
+        <span class="h-line scr" data-final="THE DIFFERENCE BETWEEN">THE DIFFERENCE BETWEEN</span>
+        <span class="h-line scr" data-final="GOOD AND GREAT IS IN">GOOD AND GREAT IS IN</span>
+        <span class="h-line scr" data-final="THE WEBSITE.">THE WEBSITE.</span>
       </h2>
     </div>
     <p class="story-symbol mono">MINDCURATOR SYMBOL</p>
@@ -166,7 +168,7 @@
     <div class="shard-wrap">
       <div class="shard-glyphs" aria-hidden="true">20+</div>
       <div class="shard" aria-hidden="true">
-        <img src="assets/hero-painted.webp" alt="">
+        <img src="assets/interlude-portrait.webp" alt="">
         <span class="shard-shade" aria-hidden="true"></span>
         <svg class="shard-mark" viewBox="0 0 30 30" fill="none" aria-hidden="true">
           <path d="M15 2v26M2 15h26" stroke="currentColor" stroke-width="1"/>
@@ -176,16 +178,16 @@
       <div class="crystal-shard" aria-hidden="true"></div>
     </div>
     <div class="intro-grid">
-      <div class="intro-glyphs" aria-hidden="true"><span>2</span><span>0</span><span>+</span></div>
+      <div class="intro-count" aria-label="20 plus websites shipped"><span class="intro-count-num" id="introCount">20+</span><span class="intro-count-foot mono">WEBSITES SHIPPED</span></div>
       <figure class="intro-portrait"><img src="assets/interlude-portrait.webp" alt="Painted lavender portrait of a young woman holding a pink crystal"></figure>
       <div class="intro-side">
         <div class="intro-cell">
           <p class="mono">&#9632; OUR CRAFT</p>
-          <div class="mini-crystal" aria-hidden="true"></div>
+          <video class="intro-crystal" src="assets/crystal-bride.webm" poster="assets/crystal-poster.webp" autoplay muted loop playsinline aria-label="Maguva bride portrait"></video>
         </div>
         <div class="intro-cell">
           <p class="mono">&#9632; WINDOWS TO THE SOUL</p>
-          <img class="intro-close" src="assets/chip3.jpg" alt="Work close-up">
+          <img class="intro-close" src="assets/dog-crop.webp" alt="CityPaws — white dog close-up">
         </div>
       </div>
     </div>
@@ -200,23 +202,25 @@
         <span class="h-line scr" data-final="20+ WEBSITES SHIPPED.">20+ WEBSITES SHIPPED.</span>
       </h2>
       <p class="cases-label mono">■ SELECTED WORK</p>
-      <p class="cases-prose">Five case studies — a Las Vegas bakery with two locations, a Houston salon at 4.5★, a saree house at 4.7★ from 2,143 reviews, a coffee house open 7:30–10:30, a footwear store with three rooms — each designed and built in our own code.</p>
+      <p class="cases-prose">Every website is designed, built and shipped by one studio, in our own code — no templates, no repeated skins. One visual world per business.</p>
     </div>
     <div class="fan-band" id="fanBand">
-      <p class="fan-arrow mono" aria-hidden="true">▼</p>
+      <p class="fan-arrow up mono" aria-hidden="true">▼</p>
       <div class="fan" id="fan" role="list" aria-label="Selected case studies">
-        <a class="fan-card" role="listitem" href="https://m-arjun-same.github.io/cafe-breizh/" target="_blank" rel="noreferrer" aria-label="Café Breizh case study"><img src="assets/cafe-poster.jpg" alt=""></a>
-        <a class="fan-card" role="listitem" href="https://m-arjun-same.github.io/maguva/" target="_blank" rel="noreferrer" aria-label="Maguva case study"><img src="assets/maguva-stat.jpg" alt=""></a>
-        <a class="fan-card" role="listitem" href="https://m-arjun-same.github.io/citypaws-grooming/" target="_blank" rel="noreferrer" aria-label="CityPaws Grooming case study"><img src="assets/citypaws-stat.webp" alt=""></a>
-        <a class="fan-card" role="listitem" href="https://m-arjun-same.github.io/malgudi-coffee-house/" target="_blank" rel="noreferrer" aria-label="Malgudi Coffee House case study"><img src="assets/malgudi-stat.jpg" alt=""></a>
-        <a class="fan-card" role="listitem" href="https://m-arjun-same.github.io/mayuri-footwears/" target="_blank" rel="noreferrer" aria-label="Mayuri Footwears case study"><img src="assets/mayuri-poster.jpg" alt=""></a>
-        <a class="fan-card" role="listitem" href="https://m-arjun-same.github.io/cafe-breizh/" target="_blank" rel="noreferrer" aria-label="Café Breizh case study"><img src="assets/cafe-stat.jpg" alt=""></a>
-        <a class="fan-card" role="listitem" href="https://m-arjun-same.github.io/maguva/" target="_blank" rel="noreferrer" aria-label="Maguva case study"><img src="assets/maguva-poster.jpg" alt=""></a>
-        <a class="fan-card" role="listitem" href="https://m-arjun-same.github.io/citypaws-grooming/" target="_blank" rel="noreferrer" aria-label="CityPaws Grooming case study"><img src="assets/hero-dog.webp" alt=""></a>
-        <a class="fan-card" role="listitem" href="https://m-arjun-same.github.io/malgudi-coffee-house/" target="_blank" rel="noreferrer" aria-label="Malgudi Coffee House case study"><img src="assets/chip1.jpg" alt=""></a>
-        <a class="fan-card" role="listitem" href="https://m-arjun-same.github.io/mayuri-footwears/" target="_blank" rel="noreferrer" aria-label="Mayuri Footwears case study"><img src="assets/chip2.jpg" alt=""></a>
+        <button class="fan-card" role="listitem" type="button" data-case="cafe" aria-label="Café Breizh case study"><img src="assets/fan/card-left-01.webp" alt="Café Breizh — croissants"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="maguva" aria-label="Maguva case study"><img src="assets/fan/card-left-02.webp" alt="Maguva — bride in red sari"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="mayuri" aria-label="Mayuri Footwears case study"><img src="assets/fan/card-left-03.webp" alt="Mayuri — gold juttis"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="cafe" aria-label="Café Breizh case study"><img src="assets/fan/card-left-04.webp" alt="Café Breizh — croissant"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="maguva" aria-label="Maguva case study"><img src="assets/fan/card-left-05.webp" alt="Maguva — purple and gold sari"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="malgudi" aria-label="Malgudi Coffee House case study"><img src="assets/fan/card-left-06.webp" alt="Malgudi — filter coffee"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="citypaws" aria-label="CityPaws Grooming case study"><img src="assets/fan/card-right-01.webp" alt="CityPaws — grooming salon and van"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="citypaws" aria-label="CityPaws Grooming case study"><img src="assets/fan/card-right-02.webp" alt="CityPaws — white dog"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="maguva" aria-label="Maguva case study"><img src="assets/fan/card-right-03.webp" alt="Maguva — tailor cutting fabric"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="cafe" aria-label="Café Breizh case study"><img src="assets/fan/card-right-04.webp" alt="Café Breizh — pastry case"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="maguva" aria-label="Maguva case study"><img src="assets/fan/card-right-05.webp" alt="Maguva — pink sari fabric"></button>
+        <button class="fan-card" role="listitem" type="button" data-case="cafe" aria-label="Café Breizh case study"><img src="assets/fan/card-right-06.webp" alt="Café Breizh — café counter"></button>
       </div>
-      <p class="fan-arrow mono" aria-hidden="true">▲</p>
+      <p class="fan-arrow down mono" aria-hidden="true">▲</p>
     </div>
   </section>
 
@@ -226,11 +230,16 @@
       <div class="pano-mask">
         <img class="pano-img" src="assets/pano-services.webp" alt="Painted panorama of a pink floating city">
         <div class="pano-shade" aria-hidden="true"></div>
+        <div class="pano-shell" aria-hidden="true">
+          <span class="pano-side">SERVICES</span>
+          <div class="pano-detail mono">
+            <p>WEBSITE DESIGN</p><p>ONLINE STORES</p><p>3D &amp; MOTION</p><p>BRAND IDENTITY</p><p>CARE &amp; GROWTH</p>
+          </div>
+        </div>
         <p class="pano-label mono">001 ■ SERVICES</p>
-        <h2 class="pano-head" aria-label="Our core focus of services aims at growth.">
-          <span class="h-line scr" data-final="OUR CORE FOCUS OF">OUR CORE FOCUS OF</span>
-          <span class="h-line scr" data-final="SERVICES AIMS">SERVICES AIMS</span>
-          <span class="h-line scr" data-final="AT GROWTH.">AT GROWTH.</span>
+        <h2 class="pano-head" aria-label="Full business websites that feel like experiences, not pages.">
+          <span class="h-line scr" data-final="FULL BUSINESS WEBSITES THAT FEEL LIKE">FULL BUSINESS WEBSITES THAT FEEL LIKE</span>
+          <span class="h-line scr" data-final="EXPERIENCES, NOT PAGES.">EXPERIENCES, NOT PAGES.</span>
         </h2>
         <div class="pano-ring" aria-hidden="true"><span class="ring-txt mono">CLICK &amp; HOLD</span><span class="ring-cross"></span></div>
       </div>
@@ -243,11 +252,16 @@
       <div class="pano-mask">
         <img class="pano-img" src="assets/pano-process.webp" alt="Painted panorama of a path through mountains at dusk">
         <div class="pano-shade" aria-hidden="true"></div>
+        <div class="pano-shell" aria-hidden="true">
+          <span class="pano-side">PROCESS</span>
+          <div class="pano-detail mono">
+            <p>01 UNDERSTAND</p><p>02 FREE SAMPLE</p><p>03 AGREEMENT</p><p>04 BUILD</p><p>05 YOUR APPROVAL</p><p>06 INVOICE + GO-LIVE</p><p>07 HANDOVER</p>
+          </div>
+        </div>
         <p class="pano-label mono">002 ■ PROCESS</p>
-        <h2 class="pano-head" aria-label="From first call to handover, in seven steps.">
-          <span class="h-line scr" data-final="FROM FIRST CALL TO">FROM FIRST CALL TO</span>
-          <span class="h-line scr" data-final="HANDOVER, IN">HANDOVER, IN</span>
-          <span class="h-line scr" data-final="SEVEN STEPS.">SEVEN STEPS.</span>
+        <h2 class="pano-head" aria-label="Seven steps from first call to handover — and you see the sample before you pay anything.">
+          <span class="h-line scr" data-final="SEVEN STEPS FROM FIRST CALL TO HANDOVER —">SEVEN STEPS FROM FIRST CALL TO HANDOVER —</span>
+          <span class="h-line scr" data-final="AND YOU SEE THE SAMPLE BEFORE YOU PAY ANYTHING.">AND YOU SEE THE SAMPLE BEFORE YOU PAY ANYTHING.</span>
         </h2>
         <div class="pano-ring" aria-hidden="true"><span class="ring-txt mono">CLICK &amp; HOLD</span><span class="ring-cross"></span></div>
       </div>
@@ -260,11 +274,17 @@
       <div class="pano-mask">
         <img class="pano-img" src="assets/pano-pricing.webp" alt="Painted panorama of a purple circular floating city">
         <div class="pano-shade" aria-hidden="true"></div>
+        <div class="pano-shell" aria-hidden="true">
+          <span class="pano-side">PRICING</span>
+          <div class="pano-detail mono">
+            <p>INDIA FROM ₹10,000</p><p>ABROAD FROM $249</p><p>QUOTED IN WRITING</p><p>SUBSCRIPTION — QUOTED PER CLIENT</p>
+          </div>
+        </div>
         <p class="pano-label mono">003 ■ PRICING</p>
-        <h2 class="pano-head" aria-label="Starts at 10,000 rupees in India. 249 dollars abroad.">
-          <span class="h-line scr" data-final="STARTS AT ₹10,000 IN INDIA.">STARTS AT ₹10,000 IN INDIA.</span>
-          <span class="h-line scr" data-final="$249 ABROAD.">$249 ABROAD.</span>
-          <span class="h-line scr" data-final="QUOTED IN WRITING, BEFORE WORK STARTS.">QUOTED IN WRITING, BEFORE WORK STARTS.</span>
+        <h2 class="pano-head" aria-label="Websites in India start at 10,000 rupees. Abroad, from 249 dollars. Quoted in writing, before work starts.">
+          <span class="h-line scr" data-final="WEBSITES IN INDIA START AT ₹10,000.">WEBSITES IN INDIA START AT ₹10,000.</span>
+          <span class="h-line scr" data-final="ABROAD, FROM $249. QUOTED IN WRITING,">ABROAD, FROM $249. QUOTED IN WRITING,</span>
+          <span class="h-line scr" data-final="BEFORE WORK STARTS.">BEFORE WORK STARTS.</span>
         </h2>
         <div class="pano-ring" aria-hidden="true"><span class="ring-txt mono">CLICK &amp; HOLD</span><span class="ring-cross"></span></div>
       </div>
@@ -273,37 +293,38 @@
 
   <!-- FINAL CTA -->
   <section class="cta" id="contact" data-theme="light">
-    <h2 class="cta-word" aria-label="MindCurator">MINDCURATOR</h2>
+    <h2 class="cta-word" id="ctaWord" aria-label="MindCurator"><span id="ctaWordInner">MINDCURATOR</span></h2>
     <figure class="cta-card c1"><img src="assets/cafe-stat.jpg" alt="Café Breizh"></figure>
     <figure class="cta-card c2"><img src="assets/citypaws-stat.webp" alt="CityPaws Grooming"></figure>
     <figure class="cta-card c3"><img src="assets/maguva-stat.jpg" alt="Maguva"></figure>
-    <p class="cta-chat mono">■ LET'S CHAT</p>
-    <p class="cta-q">We curate your business into a website people remember — designed and built in our own code.</p>
-    <p class="cta-links mono"><a href="mailto:themindcuratorstudio@gmail.com">BOOK A CALL →</a><a href="https://wa.me/919398359538" target="_blank" rel="noreferrer">WHATSAPP →</a></p>
+    <button class="cta-chat mono" id="ctaChat" type="button">■ LET'S CHAT</button>
+    <p class="cta-q">Ready for a website people remember?</p>
+    <p class="cta-links mono"><a href="https://wa.me/919398359538" target="_blank" rel="noreferrer">BOOK A CALL →</a><a href="https://wa.me/919398359538" target="_blank" rel="noreferrer">WHATSAPP →</a></p>
   </section>
 
 </main>
 
 <!-- FOOTER -->
 <footer class="foot" id="foot" data-theme="dark">
+  <p class="foot-word" aria-hidden="true"><img src="assets/footer-mindcurator.svg" alt="" width="1862" height="657"></p>
   <div class="foot-cols">
     <div class="foot-col">
       <p class="foot-h mono">STUDIO</p>
-      <p class="foot-console mono">// 20+ WEBSITES SHIPPED<br>// 5 CITIES SERVED<br>// 2 COUNTRIES<br>// YOU OWN YOUR SITE<br>// MONTHLY SUBSCRIPTION — QUOTED PER CLIENT</p>
+      <p class="foot-console mono">// INITIALIZING<br>NEW FILES IN DATABASE<br><br>CAFE-BREIZH.MP4<br>MAGUVA-POSTER.JPG<br><br>ACTIVATE CONSOLE FOR ACCESS...</p>
     </div>
     <div class="foot-col">
       <p class="foot-h mono">DISCOVER MORE</p>
       <nav class="foot-links" aria-label="Footer">
-        <a href="#hero">STORY</a>
-        <a href="#cases">CASES</a>
-        <a href="#services">SERVICES</a>
-        <a href="#process">PROCESS</a>
-        <a href="#pricing">PRICING</a>
-        <a href="#contact">CONTACT</a>
+        <a href="#story">STUDIO</a>
+        <a href="#cases" data-case-link="citypaws">CITYPAWS</a>
+        <a href="#cases" data-case-link="maguva">MAGUVA</a>
+        <a href="#cases" data-case-link="malgudi">MALGUDI</a>
+        <a href="#cases" data-case-link="mayuri">MAYURI</a>
+        <a href="https://wa.me/919398359538" target="_blank" rel="noreferrer">BOOK A CALL</a>
       </nav>
     </div>
     <div class="foot-col">
-      <p class="foot-h mono">JOIN THE CONVERSATION</p>
+      <p class="foot-h mono">GET IN TOUCH</p>
       <nav class="foot-links" aria-label="Social">
         <a href="https://www.instagram.com/themindcurator_studio" target="_blank" rel="noreferrer">INSTAGRAM</a>
         <a href="https://wa.me/919398359538" target="_blank" rel="noreferrer">WHATSAPP</a>
@@ -311,11 +332,12 @@
     </div>
     <div class="foot-col">
       <p class="foot-h mono">MORE DETAILS</p>
-      <a class="foot-btn mono" href="mailto:themindcuratorstudio@gmail.com">BOOK A CALL</a>
-      <p class="foot-contact mono">CONTACT US AT<br><a href="mailto:themindcuratorstudio@gmail.com">themindcuratorstudio<wbr>@<wbr>gmail.com</a><br>WHATSAPP +91 93983 59538</p>
+      <div class="foot-cta-wrap">
+        <button class="foot-btn mono" id="footBook" type="button">BOOK A CALL</button>
+        <p class="foot-contact mono">CONTACT US AT<br><a href="mailto:themindcuratorstudio@gmail.com">themindcuratorstudio<wbr>@<wbr>gmail.com</a><br>WHATSAPP +91 93983 59538</p>
+      </div>
     </div>
   </div>
-  <p class="foot-word" aria-hidden="true"><span>MINDCURATOR</span></p>
   <div class="foot-bar mono">
     <span>EN</span>
     <nav class="foot-legal" aria-label="Legal">
@@ -327,8 +349,86 @@
   </div>
 </footer>
 
+<!-- CASE LIGHTBOX -->
+<div class="overlay" id="caseOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Case study">
+  <div class="overlay-backdrop" data-close="caseOverlay"></div>
+  <div class="case-box">
+    <button class="overlay-close" type="button" data-close="caseOverlay" aria-label="Close">✕</button>
+    <video id="caseVideo" muted loop playsinline preload="metadata"></video>
+    <div class="case-info">
+      <p class="mono case-kicker" id="caseKicker">CASE STUDY</p>
+      <h3 class="case-title" id="caseTitle"></h3>
+      <p class="case-copy" id="caseCopy"></p>
+      <p class="mono case-stat" id="caseStat"></p>
+      <a class="mono case-visit" id="caseVisit" href="#" target="_blank" rel="noreferrer">VISIT LIVE SITE →</a>
+    </div>
+  </div>
+</div>
+
+<!-- CONTACT FLOW -->
+<div class="overlay" id="contactOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Start a project">
+  <div class="overlay-backdrop" data-close="contactOverlay"></div>
+  <div class="contact-box">
+    <button class="overlay-close" type="button" data-close="contactOverlay" aria-label="Close">✕</button>
+    <p class="mono contact-kicker">■ START A PROJECT — BUDGET FIRST</p>
+    <div class="contact-step" data-step="1">
+      <h3>What do you need?</h3>
+      <div class="contact-opts" id="serviceOpts">
+        <button type="button" data-service="Website Design">WEBSITE DESIGN</button>
+        <button type="button" data-service="Online Stores">ONLINE STORES</button>
+        <button type="button" data-service="3D &amp; Motion">3D &amp; MOTION</button>
+        <button type="button" data-service="Brand Identity">BRAND IDENTITY</button>
+        <button type="button" data-service="Care &amp; Growth">CARE &amp; GROWTH</button>
+        <button type="button" data-service="Not sure yet">NOT SURE YET</button>
+      </div>
+    </div>
+    <div class="contact-step" data-step="2" hidden>
+      <h3>Your budget range?</h3>
+      <p class="contact-note">We ask your range first, then suggest the right plan for it. Nothing upfront for the sample.</p>
+      <div class="contact-opts" id="budgetOpts">
+        <button type="button" data-budget="Under ₹10,000">UNDER ₹10,000</button>
+        <button type="button" data-budget="₹10,000 or more">₹10,000 OR MORE</button>
+        <button type="button" data-budget="Outside India">OUTSIDE INDIA</button>
+        <button type="button" data-budget="Prefer not to say">PREFER NOT TO SAY</button>
+      </div>
+    </div>
+    <div class="contact-step" data-step="3" hidden>
+      <h3>Free sample first?</h3>
+      <p class="contact-note">Two mobile-first UI designs to choose from. You see it before paying anything.</p>
+      <div class="contact-opts" id="sampleOpts">
+        <button type="button" data-sample="Yes — show me the free sample first">YES — FREE SAMPLE FIRST</button>
+        <button type="button" data-sample="No — book a call directly">NO — BOOK A CALL DIRECTLY</button>
+      </div>
+    </div>
+    <div class="contact-step" data-step="4" hidden>
+      <h3>Here is how it works.</h3>
+      <p class="contact-note" id="contactSummary"></p>
+      <p class="contact-note">India websites start at ₹10,000. Abroad, from $249. Quoted in writing, before work starts. Monthly care plan quoted per client.</p>
+      <a class="contact-wa mono" id="contactWa" href="https://wa.me/919398359538" target="_blank" rel="noreferrer">CONTINUE ON WHATSAPP →</a>
+      <p class="contact-note">Or email <a href="mailto:themindcuratorstudio@gmail.com">themindcuratorstudio@gmail.com</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- STUDIO CONSOLE -->
+<div class="overlay" id="consoleOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Studio console">
+  <div class="overlay-backdrop" data-close="consoleOverlay"></div>
+  <div class="console-box">
+    <button class="overlay-close" type="button" data-close="consoleOverlay" aria-label="Close">✕</button>
+    <p class="mono console-title">MINDCURATOR STUDIO — CONSOLE</p>
+    <p class="mono console-sub">COPYRIGHT (C) 2026 MINDCURATOR STUDIO · ALL RIGHTS RESERVED.</p>
+    <div class="console-out mono" id="consoleOut"></div>
+    <div class="console-in">
+      <span class="mono">M:/root&gt;</span>
+      <input id="consoleInput" class="mono" type="text" placeholder="!COMMANDS" autocomplete="off" spellcheck="false" aria-label="Console command">
+    </div>
+    <p class="mono console-hint">TRY: !SERVICES !PROCESS !PRICING !CASES !SAMPLE !SUBSCRIPTION !CONTACT !ABOUT</p>
+  </div>
+</div>
+
 <script src="assets/vendor/gsap.min.js"></script>
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
-<script src="main.js?v=6"></script>
+<script src="main.js"></script>
+<script type="module" src="hero3d.js"></script>
 </body>
 </html>
