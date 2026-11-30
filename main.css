@@ -181,14 +181,20 @@ section{position:relative}
 .fan-arrow.up{top:50%;margin-top:22rem}
 .fan-arrow.down{bottom:50%;margin-bottom:22rem}
 .fan{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:33.6rem;perspective:1800px;transform-style:preserve-3d;pointer-events:none}
-.fan-card{position:absolute;left:50%;top:50%;width:26.7rem;aspect-ratio:219/255;overflow:hidden;border-radius:6px 6px 22px 22px;background:#888;will-change:transform;backface-visibility:hidden;padding:0;clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,0 100%)}
+.fan-card{position:absolute;left:50%;top:50%;width:26.7rem;aspect-ratio:219/255;overflow:hidden;background:#888;will-change:transform;backface-visibility:hidden;padding:0;clip-path:polygon(0 20px,20px 20px,20px 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,20px 100%,0 calc(100% - 20px))}
+/* Round 7 notch (re-probe 5): the reference fan card is a folder-tab STEP
+   at the TOP-LEFT (20px square step cut from the corner) with 20px
+   diagonal chamfers at BOTH bottom corners — not the round-6 top-right
+   28px chamfer (which was mirrored). border-radius is gone: clip-path
+   fully determines the shape, and the old radius would have kept the
+   top-right corner rounded under the square polygon corner. */
 .fan-card img{width:100%;height:100%;object-fit:cover}
 
 /* PANORAMAS */
 .pano{height:270vh;background:var(--ink)}
 .pano-pin{position:sticky;top:0;height:100vh;overflow:hidden}
-.pano-mask{position:absolute;inset:0;overflow:hidden;will-change:clip-path;background:#111}
-.pano-img{position:absolute;left:50%;top:50%;width:140%;max-width:none;height:100%;object-fit:cover;will-change:transform}
+.pano-mask{position:absolute;inset:0;overflow:hidden;will-change:clip-path;background:#111;user-select:none;-webkit-user-drag:none}
+.pano-img{position:absolute;left:50%;top:50%;width:140%;max-width:none;height:100%;object-fit:cover;will-change:transform;-webkit-user-drag:none;user-select:none}
 .pano-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.55),transparent 48%);pointer-events:none}
 .pano-shell{position:absolute;inset:6rem;border:1px solid hsla(0,0%,100%,.2);border-radius:1rem;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s ease}
 .pano-shell.on{opacity:1}
@@ -269,8 +275,12 @@ section{position:relative}
 .case-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1100px,92vw);max-height:92vh;background:#000;color:var(--white);overflow-y:auto}
 /* Pano viewer (round 5): CLICK & HOLD opens the pano image in an overlay.
    Panos have no film, so the image itself is the content. */
-.pano-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1200px,92vw);z-index:1}
+.pano-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1200px,92vw);z-index:1;overflow:hidden;border-radius:6px}
 .pano-box img{width:100%;height:auto;display:block;border-radius:6px}
+/* Round 7 lightbox pan: the viewer image is 140% of its box (20%
+   overhang each side, clipped by the box), so a ±200px drag visibly
+   reframes it. --lbx is set by JS; the box's overflow hides the slack. */
+#panoViewImg{position:relative;left:50%;width:140%;max-width:none;transform:translateX(calc(-50% + var(--lbx,0px)));cursor:grab;-webkit-user-drag:none;user-select:none}
 .pano-view-cap{margin-top:14px;color:var(--white);font-size:12px;letter-spacing:.08em;text-align:center}
 .case-video-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;cursor:pointer}
 .case-video-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

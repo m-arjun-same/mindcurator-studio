@@ -467,12 +467,19 @@
   // side slivers. amp 0 keeps the same 25-point structure/order as
   // WAVY_SLIT, so GSAP still interpolates cleanly, but the full state is
   // a flat rectangle with straight vertical edges.
-  // Slit-wipe (round 4): a NARROW VERTICAL slit at the viewport centre —
-  // wavy(49.6, 0, 0.3) is a ~15px-wide full-height band at x 49.6–50.4%,
-  // same 25-point structure and point order as WAVY_FULL, so GSAP
-  // interpolates it into the full rect as the slit EXPANDS HORIZONTALLY.
-  // The old wavy(8, 48.5, 1.5) was a horizontal band expanding vertically.
-  var WAVY_SLIT = wavy(49.6, 0, 0.3);
+  // Slit-wipe (round 4, straightened round 7): a NARROW VERTICAL slit at the
+  // viewport centre — wavy(49.6, 0, 0) is a ~15px-wide full-height band at x
+  // 49.6–50.4%, same 25-point structure and point order as WAVY_FULL, so
+  // GSAP interpolates it into the full rect as the slit EXPANDS
+  // HORIZONTALLY. amp MUST be 0: the old 0.3 made the slit width vary with
+  // height — left edge x = 49.6 − sin·0.3, right edge x = 50.4 + sin·0.3, so
+  // width = 0.8 + 0.6·sin(y/100·2π) % = 4px at y=75% … 27px at y=25% —
+  // exactly the probe's "20–26px at top tapering to 6px at bottom". With
+  // amp 0 the slit is a straight 15.4px rectangle at every height, and the
+  // width at tween progress p is exactly 0.8 + 99.2p % (491px @25%,
+  // 967px @50% — the nominal 480/960; the probe's "100px ahead" was its own
+  // step labels: 582px @~30% and 1058px @~55% are exactly on that line).
+  var WAVY_SLIT = wavy(49.6, 0, 0);
   if ('IntersectionObserver' in window) {
     var ringObs = new IntersectionObserver(function (es) {
       es.forEach(function (en) {
@@ -482,15 +489,58 @@
     }, { threshold: 0.1 }); // 0.4 can never fire: a 270vh pano is at most ~37% visible
     $$('.pano').forEach(function (p) { ringObs.observe(p); });
   }
+  /* ---------- IMAGE RETRY (round 7) ----------
+     Re-probe 5 saw the Café Breizh croissant fan card grey with a
+     broken-image icon on every visit of one session — but the file is
+     fine: it exists, serves 200 with the exact local byte count, decodes
+     in PIL and in Chrome, and renders in the headless screenshot. That
+     leaves a transient load failure in that session, cached as failed
+     for the rest of it (a failed <img> never retries on its own). So: on
+     error, retry once after 600ms with a cache-busting query; images
+     that already failed before this script ran (complete + naturalWidth
+     0) get the same single retry at init. One retry only, no loop. */
+  $$('.fan-card img, .pano-img').forEach(function (im) {
+    var retry = function () {
+      if (im.dataset.retried) return;
+      im.dataset.retried = '1';
+      var src = im.getAttribute('src');
+      setTimeout(function () { im.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'retry=1'; }, 600);
+    };
+    im.addEventListener('error', retry);
+    if (im.complete && im.naturalWidth === 0 && im.getAttribute('src')) retry();
+  });
+
   /* ---------- PANO VIEWER (round 5: CLICK & HOLD opens the pano) ----------
      Panos have no film, so the viewer shows the pano image itself. */
+  var lbDragX = 0, lbDragging = false, lbStartX = 0, lbStartVal = 0;
+  var lbView = $('#panoViewImg');
   function openPano(pano) {
     var img = $('.pano-img', pano), label = $('.pano-label', pano);
-    var view = $('#panoViewImg');
+    var view = lbView;
     if (view && img) { view.src = img.getAttribute('src'); view.alt = img.getAttribute('alt') || 'Panorama'; }
     var cap = $('#panoViewCap');
     if (cap) cap.textContent = label ? label.textContent : '';
+    lbDragX = 0;
+    if (view) view.style.setProperty('--lbx', '0px');
     openOverlay('panoOverlay');
+  }
+  /* Lightbox drag-pan (round 7): the probe dragged the viewer image and
+     got nothing — there was no handler. The image is 140% of its box, so
+     a ±200px drag visibly reframes it, same as the pano itself. */
+  if (lbView) {
+    lbView.draggable = false;
+    lbView.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse') e.preventDefault();
+      lbDragging = true; lbStartX = e.clientX; lbStartVal = lbDragX;
+    });
+    lbView.addEventListener('pointermove', function (e) {
+      if (!lbDragging) return;
+      lbDragX = Math.max(-200, Math.min(200, lbStartVal + (e.clientX - lbStartX)));
+      lbView.style.setProperty('--lbx', lbDragX.toFixed(0) + 'px');
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) {
+      lbView.addEventListener(t, function () { lbDragging = false; });
+    });
   }
   $$('.pano').forEach(function (pano) {
     var mask = $('.pano-mask', pano);
@@ -499,6 +549,15 @@
     var shell = $('.pano-shell', pano);
     var dragX = 0, dragging = false, dragStartX = 0, dragStartVal = 0, lastP = 0;
     var holdTimer = null, holdFired = false;
+    // Round 7: <img> is draggable by default — pressing on the pano and
+    // moving starts an HTML5 native drag, and Chrome then suppresses
+    // pointermove (only `drag` events fire), so the mask handler got
+    // exactly ONE move per drag and the image shifted just 25px: the
+    // probe's -300px drag looked like "no visible pan" (measured:
+    // pointermove 1, dragstart 1, drag 13, pointerup 0). draggable=false
+    // + preventDefault on mouse pointerdown kills the native drag, so
+    // every move reaches the handler.
+    img.draggable = false;
 
     function applyImg(p) {
       lastP = p;
@@ -551,6 +610,10 @@
     });
     mask.addEventListener('pointerleave', function () { ring.classList.remove('show'); dragging = false; if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } });
     mask.addEventListener('pointerdown', function (e) {
+      // mouse only: preventDefault here stops the native image drag (and
+      // text selection); for touch it would also block page scrolling,
+      // and touch has no HTML5 drag — draggable=false already covers it.
+      if (e.pointerType === 'mouse') e.preventDefault();
       dragging = true; dragStartX = e.clientX; dragStartVal = dragX;
       // CLICK & HOLD (round 5): still press, no move for 650ms opens the
       // pano viewer. A quick click does nothing; a drag pans as before.
