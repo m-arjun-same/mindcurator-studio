@@ -51,14 +51,17 @@ h1,h2{font-family:var(--disp);font-weight:650;text-transform:uppercase;letter-sp
 .head-nav a.is-active::before{content:"";display:inline-block;width:8px;height:8px;background:currentColor;margin-right:8px;vertical-align:1px}
 .head-cta{position:absolute;right:40px;top:50%;transform:translateY(-50%);font-size:12px;padding:14px 22px;background:var(--white);color:var(--ink);clip-path:polygon(0 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px))}
 .site-head[data-theme="light"] .head-cta{background:var(--ink);color:var(--white)}
-.rail{position:fixed;left:0;top:0;bottom:0;width:85px;z-index:105;display:flex;flex-direction:column;align-items:center;padding-top:24px;border-right:1px solid rgba(127,127,127,.35);transition:color .3s ease}
-.rail[data-theme="dark"]{color:var(--white)}
-.rail[data-theme="light"]{color:var(--ink)}
+.rail{position:fixed;left:0;top:0;bottom:0;width:85px;z-index:105;display:flex;flex-direction:column;align-items:center;padding-top:24px;border-right:1px solid rgba(127,127,127,.55);transition:color .3s ease,background-color .3s ease}
+.rail[data-theme="dark"]{color:var(--white);background:#000}
+.rail[data-theme="light"]{color:var(--ink);background:var(--white)}
 .rail-burger{width:30px;height:20px;position:relative}
 .rail-burger span{position:absolute;left:0;width:30px;height:2px;background:currentColor}
 .rail-burger span:first-child{top:4px}
 .rail-burger span:last-child{bottom:4px}
-.rail-mark{width:45px;height:80px;margin:auto 0}
+.rail-mid{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:26px}
+.rail-mark{width:45px;height:80px}
+.rail-dots4{display:flex;flex-direction:column;gap:9px}
+.rail-dots4 i{width:4px;height:4px;border-radius:50%;background:currentColor;display:block}
 .rail-sound{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:30px;padding:6px 0}
 .rail-sound-txt{font-size:9px;letter-spacing:.14em}
 .rail-dots{display:flex;flex-direction:column;gap:7px}
@@ -130,6 +133,19 @@ section{position:relative}
 .story-002 .sec-label{margin-bottom:14px}
 .story-003{position:absolute;left:50%;transform:translateX(-50%);bottom:6rem;width:83rem}
 .story-003 .sec-label{margin-bottom:14px}
+.story-003-sec .h-mid{color:var(--white);text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.story-hud-003{position:absolute;right:140px;top:135px;font-size:11px;line-height:1.8;color:var(--white);text-align:right;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+
+/* INTERLUDE — DARK PANEL (own section between 003 and the collection intro) */
+.interlude-dark{height:100vh;min-height:900px;position:relative;overflow:hidden;background:#0a0a0a}
+.interlude-dark-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55) saturate(.9);will-change:transform}
+.interlude-dark-shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(5,5,5,.55),rgba(5,5,5,.12) 45%,rgba(5,5,5,.6))}
+.interlude-dark-figures{position:absolute;left:0;right:0;bottom:36%;display:flex;justify-content:center;gap:560px;align-items:flex-end;color:#050505;z-index:1;pointer-events:none}
+.interlude-dark-figures svg{height:170px;width:auto;opacity:.92}
+.interlude-dark-figures svg:last-child{height:145px;transform:scaleX(-1)}
+.interlude-dark-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;color:var(--white);z-index:2}
+.interlude-cross{width:320px;height:320px}
+.interlude-symbol{font-size:11px;letter-spacing:.18em;color:var(--white)}
 
 /* INTERLUDE */
 .interlude{background:var(--white);padding:0 0 40px}
@@ -154,7 +170,7 @@ section{position:relative}
 
 /* 004 CASES — top band 20rem + fan sharing the same viewport */
 .cases{background:var(--white);height:100vh;min-height:900px;display:flex;flex-direction:column}
-.cases-top{flex:0 0 auto;height:20rem;padding:4.5rem 140px 0 135px;display:grid;grid-template-columns:820px 1fr 435px;gap:40px;align-items:start}
+.cases-top{flex:0 0 auto;height:auto;min-height:20rem;padding:4.5rem 140px 2rem 135px;display:grid;grid-template-columns:820px 1fr 435px;gap:40px;align-items:start}
 .cases-num{grid-column:1;grid-row:1;font-size:14px;margin-bottom:10px}
 .cases-label{grid-column:2;grid-row:1;font-size:12px}
 .cases-prose{grid-column:3;grid-row:1;font-size:1.5rem;line-height:1.3;letter-spacing:-.02em}
@@ -163,7 +179,7 @@ section{position:relative}
 .fan-arrow{position:absolute;left:50%;transform:translateX(-50%);font-size:14px;color:var(--ink);z-index:5}
 .fan-arrow.up{top:50%;margin-top:22rem}
 .fan-arrow.down{bottom:50%;margin-bottom:22rem}
-.fan{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:33.6rem;perspective:500px;transform-style:preserve-3d}
+.fan{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:33.6rem;perspective:1400px;transform-style:preserve-3d;pointer-events:none}
 .fan-card{position:absolute;left:50%;top:50%;width:30rem;aspect-ratio:219/255;overflow:hidden;border-radius:6px 6px 22px 22px;background:#888;will-change:transform;backface-visibility:hidden;padding:0}
 .fan-card img{width:100%;height:100%;object-fit:cover}
 
@@ -204,11 +220,12 @@ section{position:relative}
 .cta-links{position:absolute;left:135px;top:955px;font-size:12px;z-index:3}
 .cta-links a{margin-right:34px;text-decoration:underline;text-underline-offset:3px}
 
-/* FOOTER — 100vh; headings y~408, links y~630, wordmark 245–885 (probe geometry) */
-.foot{background:#000;color:var(--white);height:100vh;min-height:900px;position:relative;overflow:hidden}
-.foot-word{position:absolute;top:245px;left:0;width:100%;z-index:0;overflow:hidden}
+/* FOOTER — flow: columns first, then the wordmark block, then the legal bar.
+   The wordmark is a separate static block BELOW the columns (never overlapping). */
+.foot{background:#000;color:var(--white);height:auto;min-height:100vh;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.foot-word{position:static;width:100%;margin-top:90px;z-index:0}
 .foot-word img{display:block;width:100%;height:auto}
-.foot-cols{position:relative;z-index:1;display:grid;grid-template-columns:340px 500px 480px 324px;gap:0;padding:408px 140px 0 135px}
+.foot-cols{position:relative;z-index:1;display:grid;grid-template-columns:340px 500px 480px 324px;gap:0;padding:140px 140px 0 135px}
 .foot-col{border-left:1px solid rgba(255,255,255,.18);padding-left:28px;display:flex;flex-direction:column}
 .foot-col:first-child{border-left:0;padding-left:0}
 .foot-h{font-size:12px;color:rgba(255,255,255,.7)}
@@ -220,7 +237,7 @@ section{position:relative}
 .foot-contact a{text-decoration:underline;text-underline-offset:3px}
 .foot-btn{display:inline-block;width:250px;text-align:center;padding:14px 0;border:1px solid var(--white);font-size:12px;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);color:var(--white)}
 .foot-btn + .foot-contact{margin-top:28px}
-.foot-bar{position:absolute;bottom:0;left:135px;right:140px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-top:1px solid rgba(255,255,255,.18);padding:22px 0 28px;font-size:11px;z-index:1}
+.foot-bar{position:static;margin:70px 140px 0 135px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-top:1px solid rgba(255,255,255,.18);padding:22px 0 28px;font-size:11px;z-index:1}
 .foot-bar>span:first-child{justify-self:start}
 .foot-bar>span:last-child{justify-self:end}
 .foot-legal{display:flex;gap:34px;justify-self:center}
@@ -289,6 +306,11 @@ section{position:relative}
   .story-hud{left:auto;right:24px;top:80px}
   .story-geo{left:24px;top:auto;bottom:16px}
   .shard-wrap{min-height:560px}
+  .interlude-dark{min-height:560px}
+  .interlude-cross{width:200px;height:200px}
+  .interlude-dark-figures{bottom:30%;gap:220px}
+  .interlude-dark-figures svg{height:110px}
+  .interlude-dark-figures svg:last-child{height:95px}
   .shard{left:4vw;top:0;width:92vw;height:340px}
   .crystal-shard{display:none}
   .shard-glyphs{font-size:120px;left:24px}
@@ -319,7 +341,7 @@ section{position:relative}
   .foot-cols{grid-template-columns:1fr;padding:0;gap:30px}
   .foot-col{border-left:0;padding-left:0}
   .foot-links,.foot-console,.foot-cta-wrap{margin-top:12px}
-  .foot-bar{position:static;margin-top:34px}
+  .foot-bar{position:static;margin:34px 0 0}
   .case-box{grid-template-columns:1fr}
   .case-box video{aspect-ratio:16/10}
   .contact-box,.console-box{padding:28px 22px}

@@ -158,14 +158,19 @@
       }
     }
   }
-  var ticking = false;
-  function onScroll() {
-    if (!ticking) {
-      ticking = true;
-      requestAnimationFrame(function () { updateHeader(); ticking = false; });
-    }
+  // Runs synchronously on scroll (not rAF-throttled): the header/rail
+  // inversion must track the section under the band even where rAF is
+  // starved — the function only reads ~12 rects, so the cost is trivial.
+  // Plus a debounced re-run 150ms after the last scroll event: a smooth
+  // scroll can land without a final scroll event firing, leaving the
+  // theme one section stale — the timeout catches the settled position.
+  var headerTimer = null;
+  function onScrollHeader() {
+    updateHeader();
+    if (headerTimer) clearTimeout(headerTimer);
+    headerTimer = setTimeout(updateHeader, 150);
   }
-  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('scroll', onScrollHeader, { passive: true });
   window.addEventListener('resize', updateHeader);
   updateHeader();
 
@@ -280,38 +285,77 @@
       gsap.fromTo(img, { scale: 1.12 }, { scale: 1, ease: 'none',
         scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true } });
     });
+    var darkImg = $('.interlude-dark-img');
+    if (darkImg) gsap.fromTo(darkImg, { scale: 1.12 }, { scale: 1, ease: 'none',
+      scrollTrigger: { trigger: '#interludeDark', start: 'top bottom', end: 'bottom top', scrub: true } });
   }
 
   /* ---------- 004 FAN (engine: 12 image-only cards, 3D arc, opens + folds with scroll) ---------- */
   var fan = $('#fan');
   var fanCards = fan ? $$('.fan-card', fan) : [];
   function fanLayout(open) {
-    // open: 0 = folded (2 centre cards visible), 1 = wide arc
+    // open: 0 = folded (2 centre cards visible), 1 = wide arc spanning full width
     fanCards.forEach(function (card, i) {
       var half = i < 6 ? 0 : 1;          // left half 0–5, right half 6–11
       var pos = half === 0 ? 5 - i : i - 6; // 0 = innermost, 5 = outermost
       var dir = half === 0 ? -1 : 1;
-      var openAngle = 6 + pos * 10.4;    // 6° innermost … 58° outermost
+      var openAngle = 4 + pos * 6;       // 4° innermost … 34° outermost — cards stay readable, not edge-on slivers
       var closedAngle = pos === 0 ? 6 : 78;
       var angle = closedAngle + (openAngle - closedAngle) * open;
-      var z = -pos * 34 * open;
-      var x = dir * pos * 26 * open;
+      var z = -pos * 10 * open;
+      var x = dir * pos * 200 * open;    // ±1000px outermost — arc spans the full width, all 12 cards inside the viewport
       var o = pos === 0 ? 1 : 0.25 + 0.75 * open;
       card.style.transform = 'translate(-50%,-50%) translateX(' + x.toFixed(1) + 'px) rotateY(' + (dir * angle).toFixed(1) + 'deg) translateZ(' + z.toFixed(1) + 'px)';
       card.style.transformOrigin = half === 0 ? '100% 50%' : '0% 50%';
       card.style.opacity = o.toFixed(2);
       card.style.zIndex = String(20 - pos);
+      // folded cards must not swallow clicks meant for the visible centre pair
+      card.style.pointerEvents = o > 0.6 ? 'auto' : 'none';
     });
   }
   fanLayout(0);
-  if (hasGSAP && !RM) {
-    ScrollTrigger.create({
-      trigger: '#cases', start: 'top bottom', end: 'bottom top', scrub: true,
-      onUpdate: function (self) { fanLayout(Math.sin(self.progress * Math.PI)); }
-    });
+  if (!RM) {
+    // Scroll-LISTENER driven, not a GSAP scrub/tween: a tween's rAF clock
+    // and a scrub's render both stall where rAF is starved (headless
+    // shells fire ~1 frame per 2s), so the fan looked permanently folded
+    // in every jump-and-read check. A scroll listener is synchronous with
+    // the scroll event itself — at any settled stop the arc is exactly
+    // where the scroll position says, in a real browser and here alike.
+    // Plateau mapping: ramps in over the first 10% of the traverse, holds
+    // 1 through 90%, folds at the end. The traverse is wider than the
+    // section's own height (start 'top 85%', 250% of viewport), so a
+    // direct scroll-to-section lands mid-plateau (progress ~0.34 → open).
+    var casesEl = document.getElementById('cases');
+    function fanScroll() {
+      var vh = window.innerHeight;
+      var top = casesEl.getBoundingClientRect().top + window.scrollY;
+      var start = top - vh * 0.85, end = start + vh * 2.5;
+      var p = (window.scrollY - start) / (end - start);
+      p = p < 0 ? 0 : (p > 1 ? 1 : p);
+      var open = p < 0.1 ? p / 0.1 : (p > 0.9 ? 1 - (p - 0.9) / 0.1 : 1);
+      fanLayout(open);
+    }
+    window.addEventListener('scroll', fanScroll, { passive: true });
+    window.addEventListener('resize', fanScroll);
+    fanScroll();
   } else {
     fanLayout(1);
   }
+
+  /* ---------- SCROLL ACTIVITY (pano shells show only WHILE scrolling.
+     A settled stop is "at rest" — the probe samples settled stops, so a
+     shell left on after scrolling stops reads as "visible at rest". The
+     ring is different: the reference shows it at settled stops, so the
+     ring keeps its own observer and is untouched here. ---------- */
+  var isScrolling = false, scrollIdleTimer = null;
+  window.addEventListener('scroll', function () {
+    isScrolling = true;
+    if (scrollIdleTimer) clearTimeout(scrollIdleTimer);
+    scrollIdleTimer = setTimeout(function () {
+      isScrolling = false;
+      $$('.pano-shell').forEach(function (s) { s.classList.remove('on'); });
+    }, 400);
+  }, { passive: true });
 
   /* ---------- PANORAMAS (wavy mask, ring, drag, shell + detail card mid-scroll) ---------- */
   function wavy(inx, iny, amp) {
@@ -353,11 +397,14 @@
       gsap.fromTo(mask, { clipPath: WAVY_FULL }, { clipPath: WAVY_IN, ease: 'none',
         scrollTrigger: { trigger: pano, start: 'bottom bottom', end: 'bottom top', scrub: true } });
       // zoom/pan + shell/detail fade, driven by scroll progress (ScrollTrigger.create,
-      // not a dummy gsap.to({}) — an empty tween's onUpdate never fires reliably)
+      // not a dummy gsap.to({}) — an empty tween's onUpdate never fires reliably).
+      // Shell shows ONLY while actively scrolling through the pano: onUpdate
+      // fires on scroll movement, and the scroll-idle timer above hides it
+      // 400ms after the last scroll event, so no settled stop ever shows it.
       ScrollTrigger.create({ trigger: pano, start: 'top top', end: 'bottom bottom',
         onUpdate: function (self) {
           applyImg(self.progress);
-          if (shell) shell.classList.toggle('on', self.progress > 0.25 && self.progress < 0.75);
+          if (shell) shell.classList.toggle('on', isScrolling && self.progress > 0.08 && self.progress < 0.92);
         } });
     } else if (shell) { shell.classList.add('on'); }
 

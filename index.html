@@ -18,7 +18,7 @@
 <link rel="preload" href="assets/cafe-poster.jpg" as="image">
 <link rel="preload" href="assets/maguva-poster.jpg" as="image">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="main.css">
+<link rel="stylesheet" href="main.css?v=8">
 <script type="importmap">
 {"imports":{"three":"./assets/vendor/three/three.module.js","three/addons/":"./assets/vendor/three/"}}
 </script>
@@ -53,10 +53,13 @@
 <!-- LEFT RAIL -->
 <aside class="rail" id="rail" aria-hidden="true">
   <button class="rail-burger" id="railBurger" type="button" aria-label="Open menu"><span></span><span></span></button>
-  <svg class="rail-mark" viewBox="0 0 45 80" fill="none" aria-hidden="true">
-    <path d="M22.5 2v76M2 40h41" stroke="currentColor" stroke-width="1.2"/>
-    <circle cx="22.5" cy="40" r="4" stroke="currentColor" stroke-width="1.2"/>
-  </svg>
+  <div class="rail-mid">
+    <svg class="rail-mark" viewBox="0 0 45 80" fill="none" aria-hidden="true">
+      <path d="M22.5 2v76M2 40h41" stroke="currentColor" stroke-width="2"/>
+      <circle cx="22.5" cy="40" r="4" stroke="currentColor" stroke-width="2"/>
+    </svg>
+    <span class="rail-dots4" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </div>
   <button class="rail-sound" id="railSound" type="button" aria-label="Toggle sound" aria-pressed="false">
     <span class="rail-dots" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="rail-sound-txt mono">SOUND OFF</span>
@@ -160,7 +163,27 @@
         <span class="h-line scr" data-final="THE WEBSITE.">THE WEBSITE.</span>
       </h2>
     </div>
-    <p class="story-symbol mono">MINDCURATOR SYMBOL</p>
+    <div class="story-hud-003 mono">
+      <p>N 17&deg;23.10&nbsp;&nbsp;E 78&deg;29.12</p>
+      <p>33.8&deg;</p>
+    </div>
+  </section>
+
+  <!-- INTERLUDE — DARK PANEL -->
+  <section class="interlude-dark" id="interludeDark" data-theme="dark">
+    <img class="interlude-dark-img" src="assets/peach-panorama-003.webp" alt="Dark mountain panorama at dusk with a winding path of light">
+    <div class="interlude-dark-shade" aria-hidden="true"></div>
+    <div class="interlude-dark-figures" aria-hidden="true">
+      <svg viewBox="0 0 40 120" fill="currentColor"><circle cx="20" cy="11" r="7"/><path d="M20 19c-6 0-8 6-8 13l-1 38-2 48h7l3-38h2l3 38h7l-2-48-1-38c0-7-2-13-8-13z"/></svg>
+      <svg viewBox="0 0 40 120" fill="currentColor"><circle cx="20" cy="11" r="7"/><path d="M20 19c-6 0-8 6-8 13l-1 38-2 48h7l3-38h2l3 38h7l-2-48-1-38c0-7-2-13-8-13z"/></svg>
+    </div>
+    <div class="interlude-dark-inner">
+      <svg class="interlude-cross" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <path d="M50 4v92M4 50h92" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="50" cy="50" r="7" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+      <p class="interlude-symbol mono">MINDCURATOR SYMBOL</p>
+    </div>
   </section>
 
   <!-- INTERLUDE -->
@@ -306,7 +329,6 @@
 
 <!-- FOOTER -->
 <footer class="foot" id="foot" data-theme="dark">
-  <p class="foot-word" aria-hidden="true"><img src="assets/footer-mindcurator.svg" alt="" width="1862" height="657"></p>
   <div class="foot-cols">
     <div class="foot-col">
       <p class="foot-h mono">STUDIO</p>
@@ -338,6 +360,7 @@
       </div>
     </div>
   </div>
+  <p class="foot-word" aria-hidden="true"><img src="assets/footer-mindcurator.svg" alt="" width="1862" height="657"></p>
   <div class="foot-bar mono">
     <span>EN</span>
     <nav class="foot-legal" aria-label="Legal">
@@ -428,7 +451,7 @@
 
 <script src="assets/vendor/gsap.min.js"></script>
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
-<script src="main.js"></script>
+<script src="main.js?v=8"></script>
 <script type="module" src="hero3d.js"></script>
 </body>
 </html>
