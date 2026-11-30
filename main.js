@@ -193,7 +193,7 @@
   $('#railBurger').addEventListener('click', openDrawer);
   $('#drawerClose').addEventListener('click', closeDrawer);
   $$('.drawer-link', drawer).forEach(function (a) { a.addEventListener('click', closeDrawer); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDrawer(); closeOverlay('caseOverlay'); closeOverlay('contactOverlay'); closeOverlay('consoleOverlay'); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDrawer(); closeOverlay('caseOverlay'); closeOverlay('panoOverlay'); closeOverlay('contactOverlay'); closeOverlay('consoleOverlay'); } });
 
   /* ---------- OVERLAYS (shared open/close) ---------- */
   function openOverlay(id) {
@@ -464,12 +464,23 @@
     }, { threshold: 0.1 }); // 0.4 can never fire: a 270vh pano is at most ~37% visible
     $$('.pano').forEach(function (p) { ringObs.observe(p); });
   }
+  /* ---------- PANO VIEWER (round 5: CLICK & HOLD opens the pano) ----------
+     Panos have no film, so the viewer shows the pano image itself. */
+  function openPano(pano) {
+    var img = $('.pano-img', pano), label = $('.pano-label', pano);
+    var view = $('#panoViewImg');
+    if (view && img) { view.src = img.getAttribute('src'); view.alt = img.getAttribute('alt') || 'Panorama'; }
+    var cap = $('#panoViewCap');
+    if (cap) cap.textContent = label ? label.textContent : '';
+    openOverlay('panoOverlay');
+  }
   $$('.pano').forEach(function (pano) {
     var mask = $('.pano-mask', pano);
     var img = $('.pano-img', pano);
     var ring = $('.pano-ring', pano);
     var shell = $('.pano-shell', pano);
     var dragX = 0, dragging = false, dragStartX = 0, dragStartVal = 0, lastP = 0;
+    var holdTimer = null, holdFired = false;
 
     function applyImg(p) {
       lastP = p;
@@ -480,13 +491,23 @@
     applyImg(0);
 
     if (hasGSAP && !RM) {
-      // slit-wipe in/out: the mask expands from a centre slit to full (and
-      // collapses back on exit), scrubbed to scroll — the reference's pano
-      // transition, in own code.
+      // Slit-wipe in/out (round 5): the expansion runs WHILE PINNED, not
+      // while the pin slides in. The old triggers ('top bottom'->'top top')
+      // spent the whole slit on the slide-in, so by the time the pano was
+      // fully in view the mask was already >=650px wide — the probe never
+      // saw a narrow slit on a full-viewport pano. Now the mask sits at
+      // the slit through the slide-in, expands over the first viewport of
+      // pinned scroll, holds full, then collapses over the last viewport
+      // of pinned scroll. Enter and exit spans meet exactly at
+      // panoTop+vh (no overlap, no gap), so the two clip-path tweens
+      // never fight. Positions are functions of live layout (re-evaluated
+      // on ScrollTrigger.refresh), not vh constants.
+      var pinTop = function () { return pano.getBoundingClientRect().top + window.scrollY; };
+      var pinBot = function () { return pinTop() + pano.offsetHeight - window.innerHeight; };
       gsap.fromTo(mask, { clipPath: WAVY_SLIT }, { clipPath: WAVY_FULL, ease: 'none',
-        scrollTrigger: { trigger: pano, start: 'top bottom', end: 'top top', scrub: true } });
-      gsap.fromTo(mask, { clipPath: WAVY_FULL }, { clipPath: WAVY_SLIT, ease: 'none',
-        scrollTrigger: { trigger: pano, start: 'bottom bottom', end: 'bottom top', scrub: true } });
+        scrollTrigger: { trigger: pano, start: pinTop, end: function () { return pinTop() + window.innerHeight; }, scrub: true } });
+      gsap.fromTo(mask, { clipPath: WAVY_FULL }, { clipPath: WAVY_SLIT, ease: 'none', immediateRender: false,
+        scrollTrigger: { trigger: pano, start: function () { return pinTop() + window.innerHeight; }, end: pinBot, scrub: true } });
       // zoom/pan + shell/detail fade, driven by scroll progress (ScrollTrigger.create,
       // not a dummy gsap.to({}) — an empty tween's onUpdate never fires reliably).
       // Shell shows ONLY while actively scrolling through the pano: onUpdate
@@ -502,15 +523,22 @@
     mask.addEventListener('pointermove', function (e) {
       ring.classList.add('show');
       if (dragging) {
+        // moving cancels the hold: a drag is a pan, not an open
+        if (holdTimer && Math.abs(e.clientX - dragStartX) > 8) { clearTimeout(holdTimer); holdTimer = null; }
         dragX = Math.max(-200, Math.min(200, dragStartVal + (e.clientX - dragStartX)));
         applyImg(lastP);
       }
     });
-    mask.addEventListener('pointerleave', function () { ring.classList.remove('show'); dragging = false; });
+    mask.addEventListener('pointerleave', function () { ring.classList.remove('show'); dragging = false; if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } });
     mask.addEventListener('pointerdown', function (e) {
       dragging = true; dragStartX = e.clientX; dragStartVal = dragX;
+      // CLICK & HOLD (round 5): still press, no move for 650ms opens the
+      // pano viewer. A quick click does nothing; a drag pans as before.
+      holdFired = false;
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = setTimeout(function () { holdTimer = null; holdFired = true; dragging = false; openPano(pano); }, 650);
     });
-    window.addEventListener('pointerup', function () { dragging = false; });
+    window.addEventListener('pointerup', function () { dragging = false; if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } });
     $$('.pano-head, .pano-label', pano).forEach(function (t) {
       t.addEventListener('pointerover', function () { ring.classList.add('hide-text'); });
       t.addEventListener('pointerout', function () { ring.classList.remove('hide-text'); });

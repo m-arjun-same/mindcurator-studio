@@ -210,8 +210,15 @@ section{position:relative}
 /* CTA */
 .cta{height:150vh;min-height:1500px;background:var(--white);position:relative}
 .cta-pin{position:sticky;top:0;height:100vh;min-height:1000px;overflow:hidden}
-.cta-word{position:absolute;left:155px;top:120px;font-family:var(--hex);font-weight:700;font-size:19vw;letter-spacing:-.1em;line-height:.8;white-space:nowrap;z-index:1}
-.cta-word span{display:inline-block;transform:scaleY(1.5);transform-origin:left top}
+/* CTA wordmark tracking (round 5): the old -.1em lived on the h2, so it was
+   computed against the pre-fit 19vw font-size and inherited as a FIXED -36px
+   even after fitWordmark shrank the span to ~214px — -0.17em of tracking, and
+   C/U ink overlapped into an X ("MINDXURATOR"). Tracking now lives on the
+   span in em, so it scales with the fitted font-size; +.02em keeps every
+   glyph's side bearings clear. fitWordmark re-fits the width, so the visual
+   width stays ~1600px and the glyph height lands ~260px (reference value). */
+.cta-word{position:absolute;left:155px;top:120px;font-family:var(--hex);font-weight:700;font-size:19vw;letter-spacing:0;line-height:.8;white-space:nowrap;z-index:1}
+.cta-word span{display:inline-block;transform:scaleY(1.5);transform-origin:left top;letter-spacing:.02em}
 .cta-card{position:absolute;overflow:hidden;border-radius:6px;z-index:2;clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,0 100%)}
 .cta-card img{width:100%;height:100%;object-fit:cover}
 .cta-card.c1{left:655px;top:480px;width:470px;height:380px}
@@ -254,6 +261,11 @@ section{position:relative}
 .overlay-close{position:absolute;top:20px;right:24px;font-size:20px;color:var(--white);z-index:2;line-height:1}
 /* ---------- FILM LIGHTBOX (cinema layout: the film dominates, info below) ---------- */
 .case-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1100px,92vw);max-height:92vh;background:#000;color:var(--white);overflow-y:auto}
+/* Pano viewer (round 5): CLICK & HOLD opens the pano image in an overlay.
+   Panos have no film, so the image itself is the content. */
+.pano-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1200px,92vw);z-index:1}
+.pano-box img{width:100%;height:auto;display:block;border-radius:6px}
+.pano-view-cap{margin-top:14px;color:var(--white);font-size:12px;letter-spacing:.08em;text-align:center}
 .case-video-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;cursor:pointer}
 .case-video-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .case-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:6rem;height:6rem;border:2px solid var(--white);border-radius:50%;color:var(--white);font-size:21px;display:grid;place-items:center;background:rgba(0,0,0,.35);z-index:2}

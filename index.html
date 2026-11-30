@@ -18,7 +18,7 @@
 <link rel="preload" href="assets/cafe-poster.jpg" as="image">
 <link rel="preload" href="assets/maguva-poster.jpg" as="image">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="main.css?v=11">
+<link rel="stylesheet" href="main.css?v=12">
 <script type="importmap">
 {"imports":{"three":"./assets/vendor/three/three.module.js","three/addons/":"./assets/vendor/three/"}}
 </script>
@@ -395,6 +395,16 @@
   </div>
 </div>
 
+<!-- PANO VIEWER (round 5: CLICK & HOLD opens the pano image) -->
+<div class="overlay" id="panoOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Panorama">
+  <div class="overlay-backdrop" data-close="panoOverlay"></div>
+  <div class="pano-box">
+    <button class="overlay-close" type="button" data-close="panoOverlay" aria-label="Close">✕</button>
+    <img id="panoViewImg" src="" alt="">
+    <p class="mono pano-view-cap" id="panoViewCap"></p>
+  </div>
+</div>
+
 <!-- CONTACT FLOW -->
 <div class="overlay" id="contactOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Start a project">
   <div class="overlay-backdrop" data-close="contactOverlay"></div>
@@ -458,7 +468,7 @@
 
 <script src="assets/vendor/gsap.min.js"></script>
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
-<script src="main.js?v=11"></script>
+<script src="main.js?v=12"></script>
 <script type="module" src="hero3d.js"></script>
 </body>
 </html>
