@@ -356,54 +356,57 @@
       scrollTrigger: { trigger: '#interludeDark', start: 'top bottom', end: 'bottom top', scrub: true } });
   }
 
-  /* ---------- 002/003 + INTERLUDE — drag-pan (round 8) ----------
+  /* ---------- 002/003 + INTERLUDE — drag-pan (round 8, fixed round 9) ----------
      Re-probe 6 dragged the 002 floating-city pano and got 0 changed
      pixels: the drag handler only ever existed on `.pano` sections, so
-     the story panos had no handler at all. The story images are natively
-     wider than the viewport under object-fit:cover (002: 2352x1008 ->
-     ~2329px rendered at 1919px viewport, ~205px overflow per side;
-     003: 2240x1120 -> ~1996px, ~38px), plus the GSAP zoom, so there is
-     real room to pan into. The drag applies via gsap.set x, which
-     composes with the scrub's scale in GSAP's transform cache (the
-     scrub only animates scale, so it never clobbers x); without GSAP
-     it falls back to a plain translateX. The clamp is recomputed from
-     the live rendered width, and re-clamped on scroll (the scrub
-     changes scale, which changes the overflow — a drag held past the
-     new limit would otherwise expose the section background).
-     Handler is on the section so presses on the shade/HUD/headline
-     bubble to it. */
+     the story panos had no handler at all. Round 8 added the handler
+     but its clamp was wrong, and re-probe 7 proved it: a -300px drag
+     exposed ~234px of tan section background and drifted +32/+92px on
+     the return. Root cause, proven by live measurement (r9 diag):
+     object-fit:cover CLIPS the image content to the element box — the
+     source image's cover-rendered width (002: 2329px) does NOT paint
+     outside the 1919px box. The only true overscan is the GSAP zoom
+     scale: (rect.width - viewport)/2 = 52px at the settled scale
+     1.054, exactly the probe's ~55px. Round 8 computed the clamp from
+     the source size (maxPan ~268) — 4x too big.
+     Fix (round 9): (a) the images are now 135% wide, centred
+     (left -17.5%), so the rendered box itself extends past the
+     viewport: overscan is 336px even at scale 1.0, 406px at the
+     settled 1.054 — a ±300px drag always fits 1:1 with room to spare.
+     (b) The clamp is measured from the LIVE rendered geometry —
+     (getBoundingClientRect().width - viewport)/2 — recomputed on
+     every pointermove and on scroll, never from the source size.
+     The drag applies via gsap.set x, which composes with the scrub's
+     scale in GSAP's transform cache (the scrub only animates scale,
+     so it never clobbers x); without GSAP it falls back to a plain
+     translateX. Handler is on the section so presses on the
+     shade/HUD/headline bubble to it. */
   var storyDrags = [];
   $$('.story-sec, .interlude-dark').forEach(function (sec) {
     var img = $('.story-img, .interlude-dark-img', sec);
     if (!img) return;
     img.draggable = false;
-    var st = { img: img, dragX: 0, dragging: false, startX: 0, startVal: 0, maxPan: 0 };
+    var st = { img: img, dragX: 0, dragging: false, startX: 0, startVal: 0 };
     storyDrags.push(st);
-    // Overflow must be measured on the RENDERED image content, not the
-    // border box: object-fit:cover renders the image wider than its box
-    // (002: 2352x1008 in a 1919x998 box -> ~2329px wide), so the border
-    // box understates the room by ~4x (52px vs ~268px at scale 1.05).
-    function contentMaxPan() {
-      var nw = img.naturalWidth, nh = img.naturalHeight;
-      if (!nw || !nh) return Math.max(0, (img.getBoundingClientRect().width - window.innerWidth) / 2);
-      var m = new DOMMatrix(getComputedStyle(img).transform);
-      var s = Math.abs(m.a) || 1;
-      var boxW = img.getBoundingClientRect().width / s, boxH = img.getBoundingClientRect().height / s;
-      var cover = Math.max(boxW / nw, boxH / nh);
-      return Math.max(0, (nw * cover * s - window.innerWidth) / 2);
+    // TRUE overscan, measured from the live rendered box: the rect
+    // already includes the GSAP zoom scale, and translation does not
+    // change width, so (rect.width - viewport)/2 is the exact room
+    // the image can move before exposing the section background.
+    function liveMaxPan() {
+      return Math.max(0, (img.getBoundingClientRect().width - window.innerWidth) / 2);
     }
-    function curMaxPan() { return contentMaxPan(); }
     function setX(x) {
       if (window.gsap) gsap.set(img, { x: x });
       else img.style.transform = 'translateX(' + x.toFixed(0) + 'px)';
     }
     sec.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse') e.preventDefault();
-      st.dragging = true; st.startX = e.clientX; st.startVal = st.dragX; st.maxPan = curMaxPan();
+      st.dragging = true; st.startX = e.clientX; st.startVal = st.dragX;
     });
     window.addEventListener('pointermove', function (e) {
       if (!st.dragging) return;
-      st.dragX = Math.max(-st.maxPan, Math.min(st.maxPan, st.startVal + (e.clientX - st.startX)));
+      var m = liveMaxPan();
+      st.dragX = Math.max(-m, Math.min(m, st.startVal + (e.clientX - st.startX)));
       setX(st.dragX);
     });
     window.addEventListener('pointerup', function () { st.dragging = false; });
@@ -414,15 +417,7 @@
   // at another and expose the section background.
   window.addEventListener('scroll', function () {
     storyDrags.forEach(function (st) {
-      var img = st.img, nw = img.naturalWidth, nh = img.naturalHeight, m;
-      if (nw && nh) {
-        m = new DOMMatrix(getComputedStyle(img).transform);
-        var s = Math.abs(m.a) || 1;
-        var boxW = img.getBoundingClientRect().width / s, boxH = img.getBoundingClientRect().height / s;
-        m = Math.max(0, (nw * Math.max(boxW / nw, boxH / nh) * s - window.innerWidth) / 2);
-      } else {
-        m = Math.max(0, (img.getBoundingClientRect().width - window.innerWidth) / 2);
-      }
+      var m = Math.max(0, (st.img.getBoundingClientRect().width - window.innerWidth) / 2);
       if (Math.abs(st.dragX) > m) {
         st.dragX = st.dragX < 0 ? -m : m;
         if (window.gsap) gsap.set(st.img, { x: st.dragX });
@@ -634,9 +629,26 @@
     // every move reaches the handler.
     img.draggable = false;
 
+    // Round 9: the ±200 dragX clamp was arbitrary and wrong — a -300px
+    // drag clamped at -200 (0.67x) and the +300 return landed at +100,
+    // a net +100px drift (re-probe 7). The total pan (scroll base +
+    // drag) must stay inside the live rendered overscan, so the clamp
+    // is geometric: |basePan + dragX| <= (renderedWidth - viewport)/2,
+    // measured from the live rect (which already includes the zoom
+    // scale; translation does not change width). The pano-img is 150%
+    // wide so the room is >=300px through the whole hold plateau
+    // (p=0.5: over 587, base -190 -> dragX in [-397, +777];
+    //  p=0.65: over 555, base -247 -> [-308, +802]).
+    function panRange(p) {
+      var over = Math.max(0, (img.getBoundingClientRect().width - window.innerWidth) / 2);
+      var base = -p * 380;
+      return [-over - base, over - base];
+    }
     function applyImg(p) {
       lastP = p;
       var zoom = 1.15 - 0.15 * p;
+      var r = panRange(p);
+      dragX = Math.max(r[0], Math.min(r[1], dragX));
       var pan = -p * 380 + dragX;
       img.style.transform = 'translate(calc(-50% + ' + pan.toFixed(0) + 'px), -50%) scale(' + zoom.toFixed(3) + ')';
     }
@@ -679,7 +691,8 @@
       if (dragging) {
         // moving cancels the hold: a drag is a pan, not an open
         if (holdTimer && Math.abs(e.clientX - dragStartX) > 8) { clearTimeout(holdTimer); holdTimer = null; }
-        dragX = Math.max(-200, Math.min(200, dragStartVal + (e.clientX - dragStartX)));
+        var rr = panRange(lastP);
+        dragX = Math.max(rr[0], Math.min(rr[1], dragStartVal + (e.clientX - dragStartX)));
         applyImg(lastP);
       }
     });

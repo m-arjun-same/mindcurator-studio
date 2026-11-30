@@ -124,7 +124,7 @@ section{position:relative}
 
 /* 002 + 003 — TWO separate full screens, same peach panorama */
 .story-sec{height:100vh;min-height:900px;position:relative;overflow:hidden;background:var(--peach)}
-.story-sec .story-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform;-webkit-user-drag:none;user-select:none}
+.story-sec .story-img{position:absolute;top:0;left:-17.5%;width:135%;max-width:none;height:100%;object-fit:cover;will-change:transform;-webkit-user-drag:none;user-select:none}
 .story-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.28),transparent 42%)}
 .story-hud{position:absolute;left:1425px;top:135px;font-size:10px;line-height:1.35;color:var(--white);text-align:left;text-shadow:0 1px 8px rgba(0,0,0,.35)}
 .story-geo{position:absolute;left:1395px;top:640px;font-size:11px;line-height:1.8;color:var(--white);text-shadow:0 1px 8px rgba(0,0,0,.35)}
@@ -139,7 +139,7 @@ section{position:relative}
 
 /* INTERLUDE — DARK PANEL (own section between 003 and the collection intro) */
 .interlude-dark{height:100vh;min-height:900px;position:relative;overflow:hidden;background:#0a0a0a}
-.interlude-dark-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55) saturate(.9);will-change:transform;-webkit-user-drag:none;user-select:none}
+.interlude-dark-img{position:absolute;top:0;left:-17.5%;width:135%;max-width:none;height:100%;object-fit:cover;filter:brightness(.55) saturate(.9);will-change:transform;-webkit-user-drag:none;user-select:none}
 .interlude-dark-shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(5,5,5,.55),rgba(5,5,5,.12) 45%,rgba(5,5,5,.6))}
 .interlude-dark-figures{position:absolute;left:0;right:0;bottom:36%;display:flex;justify-content:center;gap:560px;align-items:flex-end;color:#050505;z-index:1;pointer-events:none}
 .interlude-dark-figures svg{height:170px;width:auto;opacity:.92}
@@ -181,20 +181,24 @@ section{position:relative}
 .fan-arrow.up{top:50%;margin-top:22rem}
 .fan-arrow.down{bottom:50%;margin-bottom:22rem}
 .fan{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:33.6rem;perspective:1800px;transform-style:preserve-3d;pointer-events:none}
-.fan-card{position:absolute;left:50%;top:50%;width:26.7rem;aspect-ratio:219/255;overflow:hidden;background:#888;will-change:transform;backface-visibility:hidden;padding:0;clip-path:polygon(0 0,33% 0,calc(33% + 20px) 20px,100% 20px,100% calc(100% - 20px),calc(100% - 20px) 100%,20px 100%,0 calc(100% - 20px))}
-/* Round 7 notch (re-probe 5): the reference fan card is a folder-tab STEP
-   at the TOP-LEFT (20px square step cut from the corner) with 20px
-   diagonal chamfers at BOTH bottom corners — not the round-6 top-right
-   28px chamfer (which was mirrored). border-radius is gone: clip-path
-   fully determines the shape, and the old radius would have kept the
-   top-right corner rounded under the square polygon corner. */
+.fan-card{position:absolute;left:50%;top:50%;width:26.7rem;aspect-ratio:219/255;overflow:hidden;background:#888;will-change:transform;backface-visibility:hidden;padding:0;clip-path:polygon(0 0,46% 0,calc(46% + 45px) 45px,100% 45px,100% calc(100% - 20px),calc(100% - 20px) 100%,20px 100%,0 calc(100% - 20px))}
+/* Round 9 notch (re-probe 7): the reference fan card is a RAISED folder
+   tab at the TOP-LEFT — plateau ~46% of the width, raised ~45px above
+   the main top edge, then a diagonal step down — with 20px diagonal
+   chamfers at BOTH bottom corners. Round 8's 33%/20px tab rendered
+   (computed clip-path + edge profile confirm it) but was too small to
+   read on the dark CityPaws card, and the probe's crops caught the
+   neighbour's edge over the step. 46%/45px matches the reference
+   trailer card as measured by the probe (~250px plateau on a 540px
+   card, ~45px raise). border-radius is gone: clip-path fully
+   determines the shape. */
 .fan-card img{width:100%;height:100%;object-fit:cover}
 
 /* PANORAMAS */
 .pano{height:270vh;background:var(--ink)}
 .pano-pin{position:sticky;top:0;height:100vh;overflow:hidden}
 .pano-mask{position:absolute;inset:0;overflow:hidden;will-change:clip-path;background:#111;user-select:none;-webkit-user-drag:none}
-.pano-img{position:absolute;left:50%;top:50%;width:140%;max-width:none;height:100%;object-fit:cover;will-change:transform;-webkit-user-drag:none;user-select:none}
+.pano-img{position:absolute;left:50%;top:50%;width:150%;max-width:none;height:100%;object-fit:cover;will-change:transform;-webkit-user-drag:none;user-select:none}
 .pano-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.55),transparent 48%);pointer-events:none}
 .pano-shell{position:absolute;inset:6rem;border:1px solid hsla(0,0%,100%,.2);border-radius:1rem;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s ease}
 .pano-shell.on{opacity:1}
