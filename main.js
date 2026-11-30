@@ -221,21 +221,68 @@
       copy: 'Helping a Kukatpally footwear store put its best foot forward online.',
       stat: '3 ROOMS — MEN · WOMEN · KIDS', link: 'https://m-arjun-same.github.io/mayuri-footwears/' }
   };
+  /* ---------- CASE LIGHTBOX (feature 1: a FILM lightbox — the case's film
+     plays in a cinema layout, autoplay muted, with sound toggle + progress.
+     All 5 cases have a real film file; the video is the dominant element,
+     not a poster in a side column. ---------- */
+  var caseVideo = $('#caseVideo'), casePlayBtn = $('#casePlayBtn'), caseSoundBtn = $('#caseSoundBtn'),
+    caseProgress = $('#caseProgress'), caseProgressFill = $('#caseProgressFill');
+  function syncCaseSoundBtn() {
+    if (caseSoundBtn) caseSoundBtn.textContent = window.MC.soundOn ? 'SOUND ON' : 'SOUND OFF';
+  }
+  function syncCasePlayBtn() {
+    if (!casePlayBtn || !caseVideo) return;
+    casePlayBtn.hidden = !caseVideo.paused;
+  }
   function openCase(id) {
     var c = CASES[id];
     if (!c) return;
     $('#caseTitle').textContent = c.title;
     $('#caseCopy').textContent = c.copy;
     $('#caseStat').textContent = c.stat;
-    var visit = $('#caseVisit');
-    visit.href = c.link;
-    var v = $('#caseVideo');
+    $('#caseVisit').href = c.link;
+    var v = caseVideo;
     v.poster = c.poster;
-    v.src = c.film;
+    v.preload = 'auto';
+    if (v.getAttribute('src') !== c.film) v.src = c.film;
+    v.currentTime = 0;
     v.muted = !window.MC.soundOn;
+    syncCaseSoundBtn();
     openOverlay('caseOverlay');
-    v.play().catch(function () { /* autoplay blocked until gesture — user clicked, so rare */ });
+    var pr = v.play();
+    if (pr && pr.catch) pr.catch(function () { syncCasePlayBtn(); }); // autoplay refused → big play button stays visible
+    syncCasePlayBtn();
   }
+  if (caseVideo) {
+    caseVideo.addEventListener('playing', syncCasePlayBtn);
+    caseVideo.addEventListener('pause', syncCasePlayBtn);
+    caseVideo.addEventListener('timeupdate', function () {
+      if (caseVideo.duration && caseProgressFill) {
+        var p = (caseVideo.currentTime / caseVideo.duration) * 100;
+        caseProgressFill.style.width = p.toFixed(1) + '%';
+        if (caseProgress) caseProgress.setAttribute('aria-valuenow', String(Math.round(p)));
+      }
+    });
+    caseVideo.addEventListener('click', function () {
+      if (caseVideo.paused) caseVideo.play().catch(function () {});
+      else caseVideo.pause();
+    });
+  }
+  if (casePlayBtn) casePlayBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (caseVideo.paused) caseVideo.play().catch(function () {});
+    else caseVideo.pause();
+  });
+  if (caseSoundBtn) caseSoundBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setSound(!window.MC.soundOn);
+    syncCaseSoundBtn();
+  });
+  if (caseProgress) caseProgress.addEventListener('click', function (e) {
+    if (!caseVideo.duration) return;
+    var r = caseProgress.getBoundingClientRect();
+    caseVideo.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * caseVideo.duration;
+  });
   $$('.fan-card').forEach(function (card) {
     card.addEventListener('click', function () { openCase(card.getAttribute('data-case')); });
   });
@@ -243,16 +290,11 @@
     a.addEventListener('click', function (e) { e.preventDefault(); openCase(a.getAttribute('data-case-link')); });
   });
 
-  /* ---------- TRAILER (001 showreel, inline play) ---------- */
+  /* ---------- TRAILER (001 showreel opens the film lightbox — no inline play) ---------- */
   var vid = $('#trailerVideo'), playBtn = $('#trailerPlay');
   if (vid && playBtn) {
-    playBtn.addEventListener('click', function () {
-      if (vid.paused) { vid.muted = !window.MC.soundOn; vid.play(); playBtn.style.opacity = '0'; playBtn.style.pointerEvents = 'none'; }
-    });
-    vid.addEventListener('click', function () {
-      vid.pause(); playBtn.style.opacity = '1'; playBtn.style.pointerEvents = 'auto';
-    });
-    vid.addEventListener('pause', function () { playBtn.style.opacity = '1'; playBtn.style.pointerEvents = 'auto'; });
+    playBtn.addEventListener('click', function () { openCase('cafe'); });
+    vid.addEventListener('click', function () { openCase('cafe'); });
   }
 
   /* ---------- HUD COUNTER (002 — payload says [47%]) ---------- */
@@ -293,8 +335,17 @@
   /* ---------- 004 FAN (engine: 12 image-only cards, 3D arc, opens + folds with scroll) ---------- */
   var fan = $('#fan');
   var fanCards = fan ? $$('.fan-card', fan) : [];
+  // Fan geometry (engine §4.6: 30rem cards, 219/255, halves pivot on inner edges).
+  // x offsets are per-side distances from centre: the innermost pair sits at
+  // ±180px so both hero cards are fully visible side by side (they touched at
+  // ±170 and stacked at 0 before); an 85px step then fans the rest out so
+  // every card shows a ~65–80px strip — the reference's own strip width —
+  // and the outermost edge lands at x≈237/1683, i.e. the reference's
+  // ~245–1700 spread with lavender margins, not edge-to-edge. rotateY about
+  // the inner edge keeps each card's visible strip honest (no slivers).
+  var FAN_X = [180, 265, 350, 435, 520, 605];
   function fanLayout(open) {
-    // open: 0 = folded (2 centre cards visible), 1 = wide arc spanning full width
+    // open: 0 = folded (tight stack at centre), 1 = wide arc spanning ~245–1700
     fanCards.forEach(function (card, i) {
       var half = i < 6 ? 0 : 1;          // left half 0–5, right half 6–11
       var pos = half === 0 ? 5 - i : i - 6; // 0 = innermost, 5 = outermost
@@ -303,9 +354,15 @@
       var closedAngle = pos === 0 ? 6 : 78;
       var angle = closedAngle + (openAngle - closedAngle) * open;
       var z = -pos * 10 * open;
-      var x = dir * pos * 200 * open;    // ±1000px outermost — arc spans the full width, all 12 cards inside the viewport
+      var x = dir * FAN_X[pos] * open;
+      // arc depth: outer cards rise on a parabola — pos 5 rises 100px, so the
+      // fan's top/bottom variation is ~130px (reference ~100px+); flat before.
+      var y = -(pos * pos) * 4 * open;
+      // hand-fan tilt: outer cards lean out in-plane, scaled by open so the
+      // folded stack stays a clean vertical stack.
+      var rz = dir * pos * 2 * open;
       var o = pos === 0 ? 1 : 0.25 + 0.75 * open;
-      card.style.transform = 'translate(-50%,-50%) translateX(' + x.toFixed(1) + 'px) rotateY(' + (dir * angle).toFixed(1) + 'deg) translateZ(' + z.toFixed(1) + 'px)';
+      card.style.transform = 'translate(-50%,-50%) translateX(' + x.toFixed(1) + 'px) translateY(' + y.toFixed(1) + 'px) rotateY(' + (dir * angle).toFixed(1) + 'deg) rotateZ(' + rz.toFixed(1) + 'deg) translateZ(' + z.toFixed(1) + 'px)';
       card.style.transformOrigin = half === 0 ? '100% 50%' : '0% 50%';
       card.style.opacity = o.toFixed(2);
       card.style.zIndex = String(20 - pos);
@@ -321,10 +378,12 @@
     // in every jump-and-read check. A scroll listener is synchronous with
     // the scroll event itself — at any settled stop the arc is exactly
     // where the scroll position says, in a real browser and here alike.
-    // Plateau mapping: ramps in over the first 10% of the traverse, holds
-    // 1 through 90%, folds at the end. The traverse is wider than the
-    // section's own height (start 'top 85%', 250% of viewport), so a
-    // direct scroll-to-section lands mid-plateau (progress ~0.34 → open).
+    // Open-then-close across the traverse: ramps in over p 0.05–0.30, holds
+    // 1 through 0.50, ramps back down to folded by p 0.72 — the fold finishes
+    // while the section is still in view (section bottom leaves at p≈0.74),
+    // so a real scroll-through sees it open AND close, like the reference.
+    // The old plateau held 1 through 90%, so the fold happened after the
+    // section had already scrolled away — the probe never saw it close.
     var casesEl = document.getElementById('cases');
     function fanScroll() {
       var vh = window.innerHeight;
@@ -332,7 +391,12 @@
       var start = top - vh * 0.85, end = start + vh * 2.5;
       var p = (window.scrollY - start) / (end - start);
       p = p < 0 ? 0 : (p > 1 ? 1 : p);
-      var open = p < 0.1 ? p / 0.1 : (p > 0.9 ? 1 - (p - 0.9) / 0.1 : 1);
+      var open;
+      if (p < 0.05) open = 0;
+      else if (p < 0.30) open = (p - 0.05) / 0.25;
+      else if (p < 0.50) open = 1;
+      else if (p < 0.72) open = 1 - (p - 0.50) / 0.22;
+      else open = 0;
       fanLayout(open);
     }
     window.addEventListener('scroll', fanScroll, { passive: true });
@@ -360,13 +424,23 @@
   /* ---------- PANORAMAS (wavy mask, ring, drag, shell + detail card mid-scroll) ---------- */
   function wavy(inx, iny, amp) {
     var pts = [], n = 6, i, t;
-    for (i = 0; i <= n; i++) { t = i / n; pts.push((inx + t * (100 - 2 * inx)).toFixed(2) + '% ' + (iny + Math.sin(t * Math.PI * 2) * amp).toFixed(2) + '%'); }
-    for (i = 1; i <= n; i++) { t = i / n; pts.push((100 - inx + Math.sin(t * Math.PI * 2) * amp).toFixed(2) + '% ' + (iny + t * (100 - 2 * iny)).toFixed(2) + '%'); }
-    for (i = 1; i <= n; i++) { t = i / n; pts.push((100 - inx - t * (100 - 2 * inx)).toFixed(2) + '% ' + (100 - iny + Math.sin(t * Math.PI * 2) * amp).toFixed(2) + '%'); }
-    for (i = 1; i <= n; i++) { t = i / n; pts.push((inx + Math.sin(t * Math.PI * 2) * amp).toFixed(2) + '% ' + (100 - iny - t * (100 - 2 * iny)).toFixed(2) + '%'); }
+    // parseFloat strips .toFixed(2) trailing zeros (8.00 -> 8): GSAP 3.10.4
+    // cannot interpolate polygon strings whose numbers carry trailing zeros
+    // — it silently shows the from-value until progress 1. Proven in isolation.
+    function f2(v) { return parseFloat(v.toFixed(2)); }
+    for (i = 0; i <= n; i++) { t = i / n; pts.push(f2(inx + t * (100 - 2 * inx)) + '% ' + f2(iny + Math.sin(t * Math.PI * 2) * amp) + '%'); }
+    for (i = 1; i <= n; i++) { t = i / n; pts.push(f2(100 - inx + Math.sin(t * Math.PI * 2) * amp) + '% ' + f2(iny + t * (100 - 2 * iny)) + '%'); }
+    for (i = 1; i <= n; i++) { t = i / n; pts.push(f2(100 - inx - t * (100 - 2 * inx)) + '% ' + f2(100 - iny + Math.sin(t * Math.PI * 2) * amp) + '%'); }
+    for (i = 1; i <= n; i++) { t = i / n; pts.push(f2(inx + Math.sin(t * Math.PI * 2) * amp) + '% ' + f2(100 - iny - t * (100 - 2 * iny)) + '%'); }
     return 'polygon(' + pts.join(',') + ')';
   }
   var WAVY_IN = wavy(8, 14, 1.5), WAVY_FULL = wavy(0, 0, 0.8);
+  // Slit-wipe: the same 25-point polygon as wavy(), but collapsed to a thin
+  // horizontal slit at the vertical centre (iny 48.5 → band 48.5–51.5%).
+  // Same point count and order as WAVY_FULL, so GSAP interpolates between
+  // them — the reference's masked wipe expanding from a slit, with the wavy
+  // edge kept at full open. The old trapezoid warp (WAVY_IN) is retired.
+  var WAVY_SLIT = wavy(8, 48.5, 1.5);
   if ('IntersectionObserver' in window) {
     var ringObs = new IntersectionObserver(function (es) {
       es.forEach(function (en) {
@@ -392,9 +466,12 @@
     applyImg(0);
 
     if (hasGSAP && !RM) {
-      gsap.fromTo(mask, { clipPath: WAVY_IN }, { clipPath: WAVY_FULL, ease: 'none',
+      // slit-wipe in/out: the mask expands from a centre slit to full (and
+      // collapses back on exit), scrubbed to scroll — the reference's pano
+      // transition, in own code.
+      gsap.fromTo(mask, { clipPath: WAVY_SLIT }, { clipPath: WAVY_FULL, ease: 'none',
         scrollTrigger: { trigger: pano, start: 'top bottom', end: 'top top', scrub: true } });
-      gsap.fromTo(mask, { clipPath: WAVY_FULL }, { clipPath: WAVY_IN, ease: 'none',
+      gsap.fromTo(mask, { clipPath: WAVY_FULL }, { clipPath: WAVY_SLIT, ease: 'none',
         scrollTrigger: { trigger: pano, start: 'bottom bottom', end: 'bottom top', scrub: true } });
       // zoom/pan + shell/detail fade, driven by scroll progress (ScrollTrigger.create,
       // not a dummy gsap.to({}) — an empty tween's onUpdate never fires reliably).

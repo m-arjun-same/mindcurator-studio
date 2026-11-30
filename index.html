@@ -18,7 +18,7 @@
 <link rel="preload" href="assets/cafe-poster.jpg" as="image">
 <link rel="preload" href="assets/maguva-poster.jpg" as="image">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="main.css?v=8">
+<link rel="stylesheet" href="main.css?v=10">
 <script type="importmap">
 {"imports":{"three":"./assets/vendor/three/three.module.js","three/addons/":"./assets/vendor/three/"}}
 </script>
@@ -377,7 +377,12 @@
   <div class="overlay-backdrop" data-close="caseOverlay"></div>
   <div class="case-box">
     <button class="overlay-close" type="button" data-close="caseOverlay" aria-label="Close">✕</button>
-    <video id="caseVideo" muted loop playsinline preload="metadata"></video>
+    <div class="case-video-wrap" id="caseVideoWrap">
+      <video id="caseVideo" muted loop playsinline preload="metadata"></video>
+      <button class="case-play" id="casePlayBtn" type="button" aria-label="Play film"><span aria-hidden="true">▶</span></button>
+      <button class="case-sound mono" id="caseSoundBtn" type="button">SOUND OFF</button>
+      <div class="case-progress" id="caseProgress" role="slider" aria-label="Film progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="case-progress-fill" id="caseProgressFill"></span></div>
+    </div>
     <div class="case-info">
       <p class="mono case-kicker" id="caseKicker">CASE STUDY</p>
       <h3 class="case-title" id="caseTitle"></h3>
@@ -451,7 +456,7 @@
 
 <script src="assets/vendor/gsap.min.js"></script>
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
-<script src="main.js?v=8"></script>
+<script src="main.js?v=10"></script>
 <script type="module" src="hero3d.js"></script>
 </body>
 </html>
